@@ -6,12 +6,17 @@ import json
 import logging
 import os
 
+from http import HTTPStatus
+
 from src.inventory import (
     InventoryService,
     ValidationError,
     BarangNotFoundError,
 )
-from src.storage import StorageError
+from src.storage import (
+    StorageError,
+    StorageConflictError,
+)
 from src.s3_storage import S3Storage
 
 
@@ -20,7 +25,26 @@ logger.setLevel(logging.INFO)
 
 
 def create_response(status_code, data):
-    """Membentuk respons HTTP dalam format JSON."""
+    """Membentuk respons HTTP dan mencatat status respons."""
+
+    try:
+        status_description = HTTPStatus(status_code).phrase
+    except ValueError:
+        status_description = "Unknown Status"
+
+    if status_code >= 500:
+        log_level = logging.ERROR
+    elif status_code >= 400:
+        log_level = logging.WARNING
+    else:
+        log_level = logging.INFO
+
+    logger.log(
+        log_level,
+        "Response: %s %s",
+        status_code,
+        status_description,
+    )
 
     return {
         "statusCode": status_code,
@@ -217,6 +241,21 @@ def lambda_handler(event, context):
         return create_response(
             404,
             {"message": str(error)},
+        )
+
+    except StorageConflictError:
+        logger.warning(
+            "Storage conflict: concurrent inventory modification."
+        )
+
+        return create_response(
+            409,
+            {
+                "message": (
+                    "Data inventaris telah berubah. "
+                    "Silakan ulangi permintaan."
+                )
+            },
         )
 
     except StorageError:
