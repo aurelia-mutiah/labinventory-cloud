@@ -3,61 +3,108 @@
 
 ## 1. Deployment Objective
 
-Deployment dilakukan untuk mengimplementasikan
-arsitektur serverless LabInventory pada AWS Academy
-Cloud Foundations Sandbox Lingkungan Hidup.
+LabInventory merupakan sistem inventaris barang laboratorium
+berbasis cloud yang dikembangkan menggunakan Track C — Serverless
+pada AWS Academy Cloud Foundations Sandbox Lingkungan Hidup.
+
+Deployment Week 14 bertujuan menyelesaikan implementasi aplikasi
+yang telah dikembangkan pada Week 12.
 
 Tujuan deployment meliputi:
 
-- Melakukan provisioning infrastruktur cloud.
-- Menjalankan logika aplikasi pada AWS Lambda.
-- Menyimpan data inventaris pada Amazon S3.
-- Mengintegrasikan Lambda dengan Amazon S3.
-- Menerapkan konfigurasi keamanan dasar.
-- Menyediakan antarmuka HTTPS terautentikasi.
-- Memverifikasi operasi CRUD.
-- Memverifikasi persistensi data.
-- Memastikan pencatatan log aplikasi tersedia.
+- Menjalankan aplikasi CRUD pada AWS Lambda.
+- Menyimpan data inventaris secara persisten pada Amazon S3.
+- Menyediakan REST API melalui Lambda Function URL.
+- Menerapkan autentikasi AWS IAM dan HTTPS.
+- Memvalidasi seluruh operasi CRUD melalui HTTP langsung.
+- Memverifikasi persistensi data setelah redeployment.
+- Memverifikasi penanganan kegagalan dan pemulihan aplikasi.
+- Menerapkan conditional writes untuk mengurangi risiko lost update.
+- Memverifikasi pencatatan log melalui Amazon CloudWatch.
+- Menyiapkan dokumentasi dan demonstrasi final Week 14.
 
 ## 2. Deployment Environment
 
-| Parameter | Actual Configuration |
+| Parameter | Target Configuration |
 |---|---|
+| Project | LabInventory |
+| Architecture Track | Track C — Serverless |
 | Cloud Provider | Amazon Web Services |
 | Environment | AWS Academy Cloud Foundations Sandbox Lingkungan Hidup |
 | Region | US East (N. Virginia) |
 | Region Code | us-east-1 |
-| Architecture | Serverless |
 | Compute | AWS Lambda |
-| Storage | Amazon S3 |
+| Persistent Storage | Amazon S3 |
 | Access Control | AWS IAM |
 | HTTP Interface | Lambda Function URL |
+| Authentication | AWS Signature Version 4 |
 | Monitoring | Amazon CloudWatch |
 | Deployment Method | ZIP Package |
 | Programming Language | Python 3.11 |
+| Runtime Architecture | x86_64 |
+
+Implementasi menggunakan pendekatan serverless dengan Lambda
+Function URL dan Amazon S3 sebagai adaptasi Track C.
+
+Aplikasi tidak memerlukan EC2, RDS, API Gateway, DynamoDB,
+maupun custom VPC dalam rancangan saat ini.
 
 ## 3. Deployment Prerequisites
 
-Persyaratan sebelum deployment:
+### 3.1 Local Environment
+
+- Python 3.11.
+- Python virtual environment.
+- Git dan GitHub.
+- Source code aplikasi.
+- Dependency sesuai requirements.txt.
+- Automated test suite.
+- Deployment ZIP yang telah divalidasi.
+- Script pengujian HTTP API.
+
+### 3.2 AWS Environment
 
 - Akses AWS Academy Cloud Foundations Sandbox.
 - Sesi sandbox aktif.
 - Akses AWS Management Console.
-- Source code aplikasi tersedia.
-- Pengujian lokal telah berhasil.
-- Deployment package tersedia.
+- Akses layanan AWS Lambda dan Amazon S3.
 - Execution role yang diizinkan oleh sandbox.
+- Akses CloudWatch Logs.
+- AWS session credentials yang masih berlaku.
 - Region AWS yang sesuai.
-- Ketersediaan layanan Lambda dan Amazon S3.
 
-Seluruh 35 pengujian otomatis lokal telah berhasil
-sebelum deployment dilakukan.
+### 3.3 Local Validation Results
+
+| Validation | Result |
+|---|---|
+| Inventory and storage tests | PASS — 30/30 |
+| Simulated AWS integration tests | PASS — 30/30 |
+| HTTP API script tests | PASS — 18/18 |
+| Total automated tests | PASS — 78/78 |
+| Python dependency validation | PASS |
+| Deployment SDK compatibility | PASS |
+| Regression testing with deployment SDK | PASS — 78/78 |
+| Deployment ZIP integrity | PASS |
+| Source code consistency | PASS |
+| Isolated Lambda handler imports | PASS |
+
+Pengujian lokal telah berhasil diselesaikan sebelum
+redeployment Week 14.
+
+Pengujian integrasi AWS lokal menggunakan simulasi dan
+tidak menggantikan pengujian pada layanan AWS aktual.
 
 ## 4. AWS Resource Configuration
 
+Konfigurasi berikut mengacu pada implementasi Week 12
+dan menjadi target deployment Week 14.
+
+Ketersediaan resource dan konfigurasi aktual harus
+diverifikasi kembali ketika sandbox diaktifkan.
+
 ### 4.1 Amazon S3
 
-| Parameter | Actual Configuration |
+| Parameter | Target Configuration |
 |---|---|
 | Bucket Name | labinventory-534903-20261125 |
 | Region | us-east-1 |
@@ -66,21 +113,24 @@ sebelum deployment dilakukan.
 | Block All Public Access | On |
 | Default Encryption | SSE-S3 |
 
-Data awal inventory.json:
+Amazon S3 digunakan sebagai penyimpanan utama data inventaris.
+
+Data awal untuk lingkungan pengujian baru:
 
 ```json
 []
 ```
 
-Amazon S3 digunakan sebagai penyimpanan utama
-data inventaris.
+Objek inventory.json hanya diinisialisasi apabila belum
+tersedia. Data yang sudah ada tidak boleh ditimpa tanpa
+pemeriksaan dan persetujuan.
 
-Bucket tidak dikonfigurasi untuk memberikan
-akses publik.
+Apabila nama bucket sebelumnya tidak tersedia, gunakan
+nama bucket unik yang diizinkan dan sesuaikan BUCKET_NAME.
 
 ### 4.2 AWS Lambda
 
-| Parameter | Actual Configuration |
+| Parameter | Target Configuration |
 |---|---|
 | Function Name | labinventory-crud |
 | Runtime | Python 3.11 |
@@ -92,12 +142,13 @@ akses publik.
 | Execution Role | LabRole |
 | Deployment Type | ZIP Package |
 
-Lambda menjalankan logika bisnis, validasi data,
-routing request, dan operasi CRUD.
+Lambda menjalankan routing request, validasi input,
+logika bisnis, operasi CRUD, validasi data tersimpan,
+dan penanganan kesalahan aplikasi.
 
 ### 4.3 Environment Variables
 
-| Variable | Value |
+| Variable | Target Value |
 |---|---|
 | BUCKET_NAME | labinventory-534903-20261125 |
 | OBJECT_KEY | inventory.json |
@@ -105,159 +156,262 @@ routing request, dan operasi CRUD.
 Environment variables digunakan agar konfigurasi
 penyimpanan tidak ditanamkan langsung pada source code.
 
+Nama bucket harus disesuaikan dengan resource aktual.
+
+AWS access key, secret key, dan session token tidak
+disimpan dalam environment variables aplikasi.
+
 ### 4.4 AWS IAM
 
-Execution role yang digunakan:
+Execution role yang direncanakan adalah LabRole,
+yaitu role yang disediakan oleh AWS Academy Sandbox.
 
-LabRole
+Izin yang diperlukan aplikasi meliputi:
 
-Role tersebut disediakan oleh lingkungan
-AWS Academy Sandbox.
+- s3:GetObject untuk membaca data inventaris.
+- s3:PutObject untuk menyimpan data inventaris.
+- logs:CreateLogGroup untuk membuat log group.
+- logs:CreateLogStream untuk membuat log stream.
+- logs:PutLogEvents untuk mengirimkan log aplikasi.
 
-Izin yang diperlukan oleh aplikasi meliputi:
+Client yang mengakses Function URL juga memerlukan
+izin invocation yang sesuai dengan konfigurasi AWS IAM,
+termasuk lambda:InvokeFunctionUrl dan
+lambda:InvokeFunction apabila dipersyaratkan.
 
-- Membaca objek Amazon S3.
-- Menulis objek Amazon S3.
-- Membuat dan mengirimkan log CloudWatch.
-
-Implementasi menggunakan role yang tersedia pada
-sandbox dan belum menerapkan custom least-privilege
-IAM policy secara penuh.
+Implementasi menggunakan role yang tersedia pada sandbox.
+Custom least-privilege IAM policy belum diterapkan
+secara penuh karena menyesuaikan batasan lingkungan lab.
 
 ### 4.5 Lambda Function URL
 
-| Parameter | Actual Configuration |
+| Parameter | Target Configuration |
 |---|---|
 | Interface | Lambda Function URL |
 | Authentication | AWS_IAM |
 | Invoke Mode | BUFFERED |
 | Protocol | HTTPS |
 | CORS | Not enabled |
+| Request Signing | AWS Signature Version 4 |
 
-Function URL menyediakan antarmuka HTTPS untuk
-mengakses Lambda menggunakan autentikasi AWS IAM.
+Function URL menyediakan antarmuka HTTPS terautentikasi.
 
-Alamat Function URL tidak dicantumkan pada
-repository publik.
+Alamat endpoint aktual digunakan pada sesi pengujian
+dan tidak ditanamkan langsung pada source code.
 
 ### 4.6 Amazon CloudWatch
 
-Log group:
+Target log group:
 
+```text
 /aws/lambda/labinventory-crud
+```
 
 CloudWatch digunakan untuk mencatat:
 
-- Informasi request aplikasi.
+- HTTP method dan request path.
+- HTTP response status.
 - Informasi eksekusi Lambda.
 - START, END, dan REPORT.
 - Durasi eksekusi.
 - Penggunaan memori.
-- Informasi kesalahan aplikasi apabila terjadi error.
+- Storage errors.
+- Storage conflicts.
+
+Aplikasi menggunakan level INFO untuk response sukses,
+WARNING untuk client errors, dan ERROR untuk server errors.
 
 ## 5. Deployment Package
 
-Source code yang digunakan:
+### 5.1 Source Code Structure
 
 ```text
 src/
-├── __init__.py
-├── inventory.py
-├── lambda_function.py
-├── s3_storage.py
-└── storage.py
+    __init__.py
+    inventory.py
+    lambda_function.py
+    s3_storage.py
+    storage.py
 ```
 
-Deployment package dibuat menggunakan
-Windows PowerShell dari root repository:
+Deployment package Week 14 mencakup source code aplikasi
+dan dependency Python yang dibutuhkan oleh AWS Lambda.
+
+### 5.2 Dependency Configuration
+
+| Dependency | Tested Version |
+|---|---|
+| Python | 3.11 |
+| boto3 | 1.44.11 |
+| botocore | 1.44.16 |
+| jmespath | 1.1.0 |
+| s3transfer | 0.19.3 |
+| python-dateutil | 2.9.0.post0 |
+| urllib3 | 2.8.0 |
+| six | 1.17.0 |
+
+Boto3 ditetapkan melalui requirements.txt.
+
+Versi dependency transitif pada tabel merupakan versi
+yang digunakan dalam deployment package yang telah diuji.
+Pembuatan ulang package dapat menghasilkan versi transitif
+yang berbeda apabila tidak dikunci secara terpisah.
+
+### 5.3 Package Build Procedure
+
+Jalankan dari root repository menggunakan PowerShell
+dan Python virtual environment.
+
+Gunakan folder deployment-package yang masih kosong
+untuk pembuatan package baru.
 
 ```powershell
-Compress-Archive -Path .\src -DestinationPath .\labinventory-deployment.zip -Force
+New-Item -ItemType Directory -Path .\deployment-package
 ```
 
-Nama deployment package:
+Instal dependency untuk target Python 3.11 dan x86_64:
 
-labinventory-deployment.zip
+```powershell
+python -m pip install --platform manylinux2014_x86_64 --implementation cp --python-version 3.11 --only-binary=:all: --no-compile --target .\deployment-package -r .\requirements.txt
+```
 
-Folder src harus berada pada root arsip ZIP
-agar sesuai dengan konfigurasi handler.
+Salin source code aplikasi:
 
-Handler:
+```powershell
+New-Item -ItemType Directory -Path .\deployment-package\src
+Copy-Item -Path .\src\*.py -Destination .\deployment-package\src\
+```
 
-src.lambda_function.lambda_handler
+Buat ZIP menggunakan Python:
 
-Deployment package tidak dimasukkan ke dalam
-repository publik.
+```powershell
+@'
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+
+source = Path("deployment-package")
+output = Path("labinventory-week14-deployment.zip")
+
+with ZipFile(output, "x", ZIP_DEFLATED) as archive:
+    for file in sorted(source.rglob("*")):
+        if not file.is_file():
+            continue
+
+        relative = file.relative_to(source)
+
+        if relative.parts[0] == "bin":
+            continue
+
+        if "__pycache__" in relative.parts:
+            continue
+
+        if file.suffix in {".pyc", ".pyo"}:
+            continue
+
+        archive.write(file, relative.as_posix())
+
+print("Deployment package created:", output)
+'@ | python -
+```
+
+Mode x digunakan untuk mencegah penimpaan ZIP
+yang sudah tersedia.
+
+Folder src dan dependency harus berada pada root ZIP.
+
+Deployment package, virtual environment, dan screenshot
+mentah tidak dimasukkan ke repository publik.
+
+### 5.4 Validated Deployment Package
+
+| Parameter | Actual Local Result |
+|---|---|
+| Filename | labinventory-week14-deployment.zip |
+| Total Files | 2274 |
+| Compressed Size | 17.08 MiB |
+| Uncompressed Size | 23.11 MiB |
+| ZIP Integrity | PASS |
+| Required Files | PASS |
+| Source Code Consistency | PASS |
+| AWS SDK CA Certificate Check | PASS |
+| Forbidden File Check | PASS |
+| Lambda Size Limits | PASS |
+| Isolated Handler Validation | PASS |
+
+SHA-256:
+
+```text
+01830f33d698abf7ca9a7fd149371e7b1ac0668b1bc4ff7432ae4ddadf3aa302
+```
+
+Pemeriksaan checksum dapat dilakukan menggunakan:
+
+```powershell
+Get-FileHash .\labinventory-week14-deployment.zip -Algorithm SHA256
+```
+
+Checksum berlaku untuk package yang telah divalidasi.
+Pembuatan ulang package dapat menghasilkan checksum berbeda.
+
+Pemeriksaan forbidden files dilakukan berdasarkan nama
+dan ekstensi file dengan pengecualian sertifikat CA
+publik bawaan botocore. Pemeriksaan ini bukan audit
+keamanan menyeluruh terhadap seluruh isi arsip.
+
+### 5.5 Local Deployment Evidence
+
+- w14_02_final_automated_testing.png
+- w14_03_complete_regression_testing.png
+- w14_04_final_regression_testing.png
+- w14_05_deployment_sdk_testing.png
+- w14_06_deployment_zip_validation.png
+- w14_07_deployment_handler_validation.png
 
 ## 6. Deployment Procedure
 
 ### Phase 1 — Sandbox Environment Preparation
 
-Tahapan:
-
 1. Membuka AWS Academy Cloud Foundations.
 2. Membuka Sandbox Lingkungan Hidup.
 3. Menjalankan sesi sandbox.
 4. Membuka AWS Management Console.
-5. Memastikan region us-east-1 digunakan.
+5. Memastikan region us-east-1.
+6. Memeriksa ketersediaan resource Week 12.
 
-Result: COMPLETED.
-
-Evidence:
-
-- 03_sandbox_environment.png
-- 04_aws_console_region.png
+Status Week 14: PENDING.
 
 ### Phase 2 — Storage Provisioning
 
-Tahapan:
-
 1. Membuka layanan Amazon S3.
-2. Membuat bucket labinventory-534903-20261125.
-3. Memastikan Block All Public Access aktif.
-4. Memastikan default encryption menggunakan SSE-S3.
-5. Membuat file inventory.json.
-6. Menginisialisasi file dengan array kosong.
-7. Mengunggah file ke bucket.
+2. Memeriksa bucket LabInventory sebelumnya.
+3. Membuat bucket apabila belum tersedia.
+4. Memastikan Block All Public Access aktif.
+5. Memastikan default encryption menggunakan SSE-S3.
+6. Memeriksa keberadaan objek inventory.json.
+7. Menginisialisasi objek dengan array kosong hanya
+   apabila objek belum tersedia.
+8. Memastikan data inventaris dapat dibaca.
 
-Result: COMPLETED.
+Status Week 14: PENDING.
 
-Evidence:
-
-- 05_s3_bucket_created.png
-- 06_s3_initial_data_uploaded.png
-- aws_s3_block_public_access.png
-- aws_s3_default_encryption.png
-
-### Phase 3 — Compute Provisioning
-
-Tahapan:
+### Phase 3 — Compute Provisioning and Redeployment
 
 1. Membuka layanan AWS Lambda.
-2. Membuat function labinventory-crud.
-3. Menggunakan runtime Python 3.11.
-4. Menggunakan architecture x86_64.
-5. Menggunakan execution role LabRole.
-6. Mengunggah deployment package.
-7. Mengatur Lambda handler.
-8. Mengatur memory menjadi 128 MB.
-9. Mengatur timeout menjadi 15 seconds.
-10. Mengatur environment variables.
+2. Memeriksa function labinventory-crud.
+3. Membuat function apabila belum tersedia.
+4. Memastikan runtime Python 3.11.
+5. Memastikan architecture x86_64.
+6. Memastikan execution role yang diizinkan.
+7. Mengunggah labinventory-week14-deployment.zip.
+8. Mengatur handler.
+9. Memastikan memory dan timeout sesuai konfigurasi.
+10. Memeriksa environment variables.
 11. Menyimpan konfigurasi.
+12. Memastikan deployment berhasil.
 
-Result: COMPLETED.
-
-Evidence:
-
-- 07_lambda_function_created.png
-- 08_lambda_code_deployed.png
-- aws_lambda_runtime_settings.png
-- aws_lambda_environment_variables.png
-- aws_lambda_general_configuration.png
+Status Week 14: PENDING.
 
 ### Phase 4 — IAM and Service Connectivity
-
-Tahapan:
 
 1. Memeriksa execution role Lambda.
 2. Memeriksa izin akses Amazon S3.
@@ -273,103 +427,40 @@ Initial test event:
 }
 ```
 
-Actual result:
+Expected result:
 
-- Status code: 200.
-- Total: 0.
-- Data: [].
+- HTTP status code 200.
+- Response JSON valid.
+- Data inventaris dapat dibaca dari Amazon S3.
 
-Result: PASSED.
+Status Week 14: PENDING.
 
-Evidence:
+### Phase 5 — HTTP Interface Configuration
 
-- aws_lambda_s3_permissions.png
-- aws_lambda_cloudwatch_permissions.png
-- aws_test_get_initial_inventory.png
+1. Membuka konfigurasi Lambda Function URL.
+2. Memeriksa Function URL yang sudah tersedia.
+3. Membuat Function URL apabila belum tersedia.
+4. Memastikan authentication type AWS_IAM.
+5. Memastikan invoke mode BUFFERED.
+6. Memastikan izin invocation sesuai.
+7. Menyalin endpoint aktual untuk pengujian.
 
-### Phase 5 — Functional Testing
+Status Week 14: PENDING.
 
-Pengujian dilakukan menggunakan Lambda Test Event.
+### Phase 6 — Live HTTP API Testing
 
-| Test Scenario | Expected | Actual | Result |
-|---|---:|---:|---|
-| Initial connectivity | 200 | 200 | PASS |
-| Create barang | 201 | 201 | PASS |
-| Read barang | 200 | 200 | PASS |
-| Update barang | 200 | 200 | PASS |
-| Verify updated data | 200 | 200 | PASS |
-| Delete barang | 200 | 200 | PASS |
-| Read after delete | 200 | 200 | PASS |
-| Invalid quantity | 400 | 400 | PASS |
-| Delete barang not found | 404 | 404 | PASS |
+Pengujian dilakukan melalui AWS CloudShell atau
+lingkungan lain yang memiliki AWS session credentials
+yang valid.
 
-Total functional tests: 9.
+Script pengujian tersedia pada:
 
-Passed: 9.
+```text
+scripts/api_test.py
+```
 
-Failed: 0.
-
-Result: PASSED.
-
-Status code 400 dan 404 merupakan hasil yang
-diharapkan pada skenario negative testing.
-
-Prosedur dan hasil pengujian lengkap tersedia
-pada docs/testing-plan.md.
-
-### Phase 6 — Monitoring Verification
-
-Tahapan:
-
-1. Membuka layanan Amazon CloudWatch.
-2. Membuka log group Lambda.
-3. Memilih log stream.
-4. Memeriksa informasi request aplikasi.
-5. Memeriksa informasi eksekusi Lambda.
-
-Actual result:
-
-- Log group tersedia.
-- Log stream tersedia.
-- Informasi request aplikasi tersedia.
-- Informasi START, END, dan REPORT tersedia.
-
-Result: PASSED.
-
-Evidence:
-
-- aws_cloudwatch_log_group.png
-- aws_cloudwatch_log_events.png
-
-### Phase 7 — HTTP Interface Configuration
-
-Tahapan:
-
-1. Membuka konfigurasi Lambda function.
-2. Membuka bagian Function URL.
-3. Membuat Function URL.
-4. Menggunakan authentication type AWS_IAM.
-5. Menggunakan invoke mode BUFFERED.
-6. Menyimpan konfigurasi.
-
-Result: COMPLETED.
-
-Evidence:
-
-aws_lambda_function_url.png
-
-### Phase 8 — Authenticated HTTP Connectivity
-
-Pengujian dilakukan melalui AWS CloudShell
-menggunakan AWS session credentials dan
-AWS Signature Version 4.
-
-Request:
-
-- Method: GET.
-- Path: /barang.
-- Authentication: AWS_IAM.
-- Protocol: HTTPS.
+Script menggunakan AWS Signature Version 4 dan
+credential provider chain dari AWS SDK.
 
 Pemeriksaan identitas AWS:
 
@@ -377,141 +468,196 @@ Pemeriksaan identitas AWS:
 aws sts get-caller-identity
 ```
 
-Contoh script untuk mereplikasi pengujian HTTPS:
+Setelah repository dan dependency tersedia pada
+lingkungan pengujian, jalankan:
 
-```python
-import boto3
-import urllib.request
-
-from botocore.auth import SigV4Auth
-from botocore.awsrequest import AWSRequest
-
-region = "us-east-1"
-
-function_url = "https://YOUR_FUNCTION_URL.lambda-url.us-east-1.on.aws/"
-url = function_url.rstrip("/") + "/barang"
-
-session = boto3.Session()
-credentials = session.get_credentials().get_frozen_credentials()
-
-request = AWSRequest(
-    method="GET",
-    url=url
-)
-
-SigV4Auth(
-    credentials,
-    "lambda",
-    region
-).add_auth(request)
-
-http_request = urllib.request.Request(
-    url=url,
-    headers=dict(request.headers),
-    method="GET"
-)
-
-with urllib.request.urlopen(http_request) as response:
-    print("HTTP Status:", response.status)
-    print(response.read().decode("utf-8"))
+```bash
+python3 scripts/api_test.py \
+  --url "https://YOUR_FUNCTION_URL.lambda-url.us-east-1.on.aws/" \
+  --region us-east-1
 ```
 
-Placeholder YOUR_FUNCTION_URL harus diganti dengan
-alamat Function URL yang tersedia pada sandbox.
+Ganti placeholder dengan Function URL aktual.
 
-Script tersebut menggunakan kredensial dari
-AWS session dan tidak menanamkan access key,
-secret key, maupun session token pada source code.
+| No. | Test Scenario | Expected HTTP Status |
+|---|---|---:|
+| 1 | Initial inventory read | 200 |
+| 2 | Create barang | 201 |
+| 3 | Verify created barang | 200 |
+| 4 | Update barang | 200 |
+| 5 | Verify updated barang | 200 |
+| 6 | Invalid quantity | 400 |
+| 7 | Delete nonexistent barang | 404 |
+| 8 | Delete test barang | 200 |
+| 9 | Verify deletion | 200 |
+| 10 | Unsigned HTTP request | 403 |
 
-Actual result:
+Script menggunakan data pengujian dengan nama unik
+dan mencoba membersihkan barang pengujian yang ID-nya
+berhasil diperoleh apabila terjadi kegagalan.
 
-```text
-HTTP Status: 200
-```
+Apabila cleanup otomatis gagal, data pengujian perlu
+diperiksa dan dibersihkan secara manual.
 
-Response body:
+Status Week 14: PENDING.
 
-```json
-{
-    "message": "Data inventaris berhasil dibaca.",
-    "total": 0,
-    "data": []
-}
-```
+### Phase 7 — Persistence Verification
 
-Result: PASSED.
+Tujuan pengujian adalah membuktikan bahwa data tidak
+bergantung pada penyimpanan lokal execution environment
+AWS Lambda.
 
-Evidence:
+Prosedur:
 
-aws_http_connectivity_test.png
+1. Membuat satu barang pengujian melalui HTTP API.
+2. Mencatat ID dan atribut barang.
+3. Memastikan barang tersimpan pada Amazon S3.
+4. Melakukan redeployment Lambda menggunakan package
+   yang sama tanpa mengubah objek penyimpanan.
+5. Menunggu pembaruan Lambda selesai.
+6. Membaca kembali data melalui HTTP API.
+7. Membandingkan ID dan atribut dengan data sebelumnya.
+8. Menghapus barang pengujian setelah verifikasi.
 
-Pengujian HTTPS aktual dilakukan pada metode GET.
+Expected result:
 
-Operasi POST, PUT, dan DELETE telah diuji melalui
-Lambda Test Event, bukan melalui request HTTP langsung.
+Data inventaris tetap tersedia dan konsisten setelah
+redeployment Lambda.
 
-### Phase 9 — Final Storage Verification
+Pengujian ini menggunakan redeployment sebagai
+mekanisme pembaruan execution environment pada
+arsitektur serverless, bukan restart server manual.
 
-Tahapan:
+Pengujian tidak mengklaim bahwa data tetap tersedia
+setelah seluruh resource sandbox dihapus.
 
-1. Membuka layanan Amazon S3.
-2. Membuka bucket LabInventory.
-3. Memilih objek inventory.json.
-4. Memeriksa isi akhir objek.
-5. Memastikan data sesuai dengan hasil pengujian.
+Status Week 14: PENDING.
 
-Actual result:
+### Phase 8 — Failure and Recovery Verification
 
-```json
-[]
-```
+Skenario yang direncanakan adalah kegagalan akses
+penyimpanan akibat konfigurasi bucket yang tidak valid.
 
-Objek inventory.json tetap tersedia dengan ukuran
-2 bytes setelah seluruh rangkaian pengujian.
+Prosedur:
 
-Result: PASSED.
+1. Memastikan aplikasi dalam kondisi normal.
+2. Mencatat konfigurasi BUCKET_NAME yang benar.
+3. Mengubah sementara BUCKET_NAME menjadi nama bucket
+   pengujian yang telah dipastikan tidak tersedia.
+4. Menunggu pembaruan konfigurasi selesai.
+5. Mengirim request GET /barang.
+6. Memverifikasi response HTTP 500.
+7. Memeriksa error pada CloudWatch.
+8. Mengembalikan BUCKET_NAME ke nilai yang benar.
+9. Menunggu pembaruan konfigurasi selesai.
+10. Mengirim ulang request GET /barang.
+11. Memverifikasi response HTTP 200 dan data yang benar.
 
-Evidence:
+Skenario ini tidak memerlukan penghapusan bucket,
+perubahan IAM role, atau penghapusan data inventaris.
 
-aws_s3_final_inventory.png
+Konfigurasi yang benar harus segera dikembalikan
+setelah skenario kegagalan selesai.
+
+Status Week 14: PENDING.
+
+### Phase 9 — Monitoring and Final Storage Verification
+
+1. Membuka CloudWatch log group Lambda.
+2. Memeriksa log request aplikasi.
+3. Memeriksa response status.
+4. Memeriksa log skenario kegagalan.
+5. Memeriksa log setelah pemulihan.
+6. Memeriksa isi akhir objek inventory.json.
+7. Memastikan data pengujian telah dibersihkan.
+8. Mengumpulkan bukti pengujian aktual.
+
+Status Week 14: PENDING.
+
+### Phase 10 — Final Demonstration and Cleanup
+
+1. Memastikan seluruh pengujian wajib selesai.
+2. Merekam demonstrasi aplikasi selama 3–5 menit.
+3. Menunjukkan endpoint, CRUD, data tersimpan,
+   resource AWS, dan bukti pengujian.
+4. Menjelaskan arsitektur dan trade-offs.
+5. Menyimpan dokumentasi final.
+6. Memeriksa keamanan repository.
+7. Melakukan cleanup sesuai ketentuan penilaian.
+8. Mengakhiri sesi sandbox.
+
+Status Week 14: PENDING.
 
 ## 7. Security and Network Configuration
 
-Konfigurasi keamanan dasar meliputi:
+Konfigurasi dan mekanisme keamanan meliputi:
 
-- S3 Block All Public Access aktif.
+- S3 Block All Public Access.
 - Default encryption menggunakan SSE-S3.
-- Lambda menggunakan execution role LabRole.
-- Function URL menggunakan AWS_IAM.
-- Komunikasi client menggunakan HTTPS.
-- Kredensial AWS tidak ditanamkan pada source code.
-- Screenshot mentah dikecualikan dari Git.
-- Informasi autentikasi tidak dipublikasikan.
+- Lambda execution role.
+- Function URL dengan autentikasi AWS_IAM.
+- Komunikasi melalui HTTPS.
+- AWS Signature Version 4.
+- Validasi input aplikasi.
+- Validasi struktur data tersimpan.
+- Generic error response untuk internal errors.
+- Pengecualian credentials dan file sensitif dari Git.
+- Pengujian request tanpa autentikasi.
+- Pencatatan log tanpa menampilkan credentials.
 
-Arsitektur tidak merancang custom VPC, subnet,
-atau EC2 instance.
+### 7.1 Storage Consistency
 
-Komunikasi antar layanan menggunakan fasilitas
-layanan AWS terkelola dan izin IAM.
+LabInventory menggunakan satu objek JSON sebagai
+penyimpanan data inventaris.
+
+Untuk mengurangi risiko lost update akibat request
+yang berjalan bersamaan, implementasi Week 14
+menggunakan optimistic concurrency control.
+
+Mekanisme yang digunakan:
+
+- Membaca ETag objek ketika data diambil.
+- Menggunakan IfMatch ketika memperbarui objek.
+- Menggunakan IfNoneMatch ketika membuat objek baru.
+- Menolak perubahan apabila versi objek telah berubah.
+- Mengembalikan HTTP 409 ketika terjadi konflik.
+- Meminta client mengulangi request setelah konflik.
+
+Conditional writes telah diuji melalui simulated AWS
+integration tests. Verifikasi aktual pada AWS masih
+menunggu sesi deployment Week 14.
+
+### 7.2 Architecture Limitations
+
+- Penyimpanan satu objek JSON memiliki keterbatasan
+  skalabilitas dibandingkan database khusus.
+- Setiap perubahan memerlukan pembacaan dan penulisan
+  kembali data inventaris.
+- Client perlu menangani HTTP 409 dan mengulang request
+  apabila terjadi konflik.
+- Autentikasi menggunakan AWS IAM, bukan akun pengguna
+  aplikasi tersendiri.
+- LabRole belum menerapkan custom least-privilege
+  policy secara penuh.
+- Resource dan endpoint bergantung pada ketersediaan
+  AWS Academy Sandbox.
 
 ## 8. Cost Management
 
-Implementasi menggunakan pendekatan serverless
-untuk menjaga kesederhanaan provisioning dan
-menghindari kebutuhan server virtual yang
-berjalan secara terus-menerus.
+Arsitektur serverless dipilih untuk menghindari
+kebutuhan server virtual yang berjalan terus-menerus.
 
 Pengendalian penggunaan resource meliputi:
 
-- Menggunakan Lambda dengan memory 128 MB.
-- Menggunakan timeout 15 seconds.
-- Menggunakan satu objek JSON pada Amazon S3.
-- Menggunakan data contoh berukuran kecil.
-- Menjalankan pengujian sesuai kebutuhan.
-- Tidak membuat resource tambahan yang tidak diperlukan.
+- Lambda memory 128 MB.
+- Lambda timeout 15 seconds.
+- Penyimpanan data pengujian berukuran kecil.
+- Penggunaan satu objek inventaris.
+- Pengujian sesuai kebutuhan.
+- Tidak membuat resource yang tidak diperlukan.
 - Memantau penggunaan kredit sandbox.
-- Mengakhiri sesi sandbox sesuai ketentuan lab
-  setelah kegiatan selesai.
+- Melakukan cleanup setelah demonstrasi dan penilaian
+  sesuai ketentuan lab.
 
 Biaya aktual bergantung pada penggunaan resource
 dan ketentuan AWS Academy Sandbox.
@@ -522,123 +668,150 @@ Implementasi tidak mengklaim biaya penggunaan nol.
 
 | Issue | Possible Cause | Recommended Action |
 |---|---|---|
-| AccessDenied | Izin IAM tidak sesuai | Memeriksa execution role |
-| NoSuchBucket | Nama bucket tidak sesuai | Memeriksa BUCKET_NAME |
-| NoSuchKey | Objek tidak tersedia | Memeriksa OBJECT_KEY |
-| ImportModuleError | Struktur ZIP atau handler salah | Memeriksa deployment package |
-| Lambda timeout | Eksekusi melebihi batas waktu | Memeriksa timeout dan CloudWatch |
-| Invalid JSON | Format request tidak valid | Memeriksa request body |
-| HTTP 403 | Autentikasi atau izin IAM tidak sesuai | Memeriksa AWS credentials dan SigV4 |
-| HTTP 404 | Barang atau endpoint tidak tersedia | Memeriksa ID dan path |
-| HTTP 500 | Internal server atau storage error | Memeriksa CloudWatch Logs |
+| AccessDenied | Izin IAM tidak sesuai | Periksa execution role dan izin invocation |
+| NoSuchBucket | Nama bucket tidak sesuai | Periksa BUCKET_NAME |
+| NoSuchKey | Objek tidak tersedia | Periksa OBJECT_KEY dan kondisi data |
+| ImportModuleError | Struktur ZIP atau handler salah | Periksa package dan handler |
+| Dependency error | SDK tidak kompatibel | Gunakan package yang telah divalidasi |
+| Lambda timeout | Eksekusi melebihi batas waktu | Periksa timeout dan CloudWatch |
+| HTTP 400 | Input tidak valid | Periksa request body |
+| HTTP 403 | Autentikasi atau izin tidak sesuai | Periksa credentials, IAM, dan SigV4 |
+| HTTP 404 | Barang atau endpoint tidak tersedia | Periksa ID dan path |
+| HTTP 405 | Method tidak didukung | Periksa HTTP method |
+| HTTP 409 | Konflik perubahan data | Ulangi request dengan kondisi terbaru |
+| HTTP 500 | Storage atau internal error | Periksa CloudWatch dan konfigurasi |
 
-Tabel tersebut merupakan panduan troubleshooting,
-bukan daftar error yang seluruhnya terjadi selama
-deployment aktual.
+Tabel merupakan panduan troubleshooting, bukan daftar
+kesalahan yang seluruhnya telah terjadi pada AWS aktual.
 
 ## 10. Rollback and Recovery Plan
 
 Apabila deployment mengalami kegagalan:
 
-1. Memeriksa pesan kesalahan pada CloudWatch.
+1. Memeriksa CloudWatch Logs.
 2. Memeriksa konfigurasi Lambda.
 3. Memeriksa environment variables.
 4. Memeriksa execution role.
-5. Menggunakan source code dari commit yang stabil.
-6. Membuat ulang deployment package.
-7. Mengunggah package yang telah diperbaiki.
+5. Memeriksa integritas deployment ZIP.
+6. Menggunakan package atau commit yang stabil.
+7. Mengunggah kembali package yang sesuai.
 8. Menjalankan pengujian konektivitas.
 9. Menjalankan kembali pengujian CRUD.
 
-Apabila data inventaris perlu dipulihkan,
-gunakan salinan data yang valid apabila tersedia.
+Pemulihan data menggunakan salinan data valid
+apabila tersedia.
 
-Inisialisasi ulang dengan array kosong hanya
-dilakukan pada lingkungan pengujian apabila
-penghapusan data memang diizinkan.
+Objek inventaris tidak boleh diinisialisasi ulang
+tanpa pemeriksaan terhadap data sebelumnya.
 
-Prosedur rollback merupakan rencana pemulihan
-dan belum diuji sebagai skenario terpisah.
+Pengujian failure and recovery aktual direncanakan
+pada Phase 8 deployment Week 14.
+
+Status actual recovery testing: PENDING.
 
 ## 11. Resource Cleanup Plan
 
-Setelah seluruh kegiatan pengujian dan dokumentasi
-selesai, resource dapat dievaluasi sesuai ketentuan
-AWS Academy Sandbox.
+Cleanup dilakukan setelah pengujian, dokumentasi,
+dan demonstrasi selesai.
 
-Tahapan cleanup apabila penghapusan diizinkan:
+Tahapan:
 
-1. Memastikan seluruh bukti telah dikumpulkan.
-2. Menyimpan dokumentasi dan source code.
-3. Menghapus Function URL apabila tidak diperlukan.
-4. Menghapus Lambda function apabila diizinkan.
-5. Menghapus objek dan bucket S3 apabila diizinkan.
-6. Menghapus CloudWatch log group apabila diperlukan.
-7. Mengakhiri sesi sandbox sesuai ketentuan lab.
+1. Memastikan seluruh bukti pengujian tersimpan.
+2. Memastikan source code dan dokumentasi tersedia.
+3. Memastikan video demonstrasi telah direkam.
+4. Menghapus data pengujian yang tidak diperlukan.
+5. Memeriksa kebutuhan akses endpoint untuk penilaian.
+6. Menghapus Function URL apabila diizinkan.
+7. Menghapus Lambda function apabila diizinkan.
+8. Menghapus objek dan bucket S3 apabila diizinkan.
+9. Menghapus CloudWatch log group apabila diperlukan.
+10. Mengakhiri sesi sandbox sesuai ketentuan lab.
+11. Memeriksa status terminasi resource apabila tersedia.
 
-Resource tidak boleh dihapus apabila masih
-diperlukan untuk penilaian atau demonstrasi.
+Resource tidak boleh dihapus sebelum kebutuhan
+demonstrasi dan penilaian dipastikan selesai.
 
-Cleanup merupakan rencana dan tidak dinyatakan
-telah dilakukan.
+Status cleanup Week 14: PENDING.
 
 ## 12. Deployment Acceptance Criteria
 
-| Acceptance Criteria | Result |
+| Acceptance Criteria | Week 14 Status |
 |---|---|
-| AWS Sandbox dapat digunakan | PASS |
-| Amazon S3 bucket tersedia | PASS |
-| Objek inventory.json tersedia | PASS |
-| Lambda function tersedia | PASS |
-| Source code berhasil di-deploy | PASS |
-| Runtime dan handler sesuai | PASS |
-| Environment variables sesuai | PASS |
-| IAM execution role tersedia | PASS |
-| Lambda dapat mengakses Amazon S3 | PASS |
-| Operasi CRUD berhasil | PASS |
-| Negative testing berhasil | PASS |
-| Persistensi data terverifikasi | PASS |
-| CloudWatch Logs tersedia | PASS |
-| Lambda Function URL tersedia | PASS |
-| Konektivitas HTTPS terautentikasi berhasil | PASS |
-| Konfigurasi keamanan dasar S3 terverifikasi | PASS |
-| Bukti deployment tersedia | PASS |
+| Track C serverless architecture selected | COMPLETED |
+| Local implementation | COMPLETED |
+| Automated tests | PASS — 78/78 |
+| Deployment SDK validation | PASS |
+| Deployment package validation | PASS |
+| Isolated handler validation | PASS |
+| AWS environment availability | PENDING |
+| S3 provisioning and security | PENDING |
+| Lambda deployment | PENDING |
+| IAM configuration | PENDING |
+| Authenticated HTTPS connectivity | PENDING |
+| Live HTTP CRUD testing | PENDING |
+| Negative HTTP testing | PENDING |
+| Unauthorized request rejection | PENDING |
+| Persistence after redeployment | PENDING |
+| Failure and recovery testing | PENDING |
+| CloudWatch monitoring verification | PENDING |
+| Final architecture documentation | PENDING |
+| Demo video | PENDING |
+| Resource cleanup | PENDING |
 
-Seluruh acceptance criteria teknis utama
-deployment prototipe telah terpenuhi.
+Status PENDING menunjukkan bahwa verifikasi aktual
+Week 14 belum dilakukan atau belum didokumentasikan.
 
 ## 13. Deployment Status
 
+### 13.1 Week 12 Baseline
+
+Implementasi awal Week 12 telah menghasilkan:
+
+- Deployment AWS Lambda dan Amazon S3.
+- Pengujian lokal sebanyak 35/35 tests.
+- Pengujian Lambda Test Event sebanyak 9/9 scenarios.
+- Konektivitas HTTP GET dengan response 200.
+- Konfigurasi keamanan dasar Amazon S3.
+- Autentikasi Function URL menggunakan AWS_IAM.
+- Pencatatan log melalui Amazon CloudWatch.
+- Verifikasi isi objek inventaris setelah pengujian.
+
+Operasi POST, PUT, dan DELETE pada Week 12 diuji
+melalui Lambda Test Event, bukan HTTP langsung.
+
+Sesi sandbox Week 12 telah diakhiri. Ketersediaan
+resource sebelumnya perlu diperiksa kembali.
+
+Dokumentasi dan riwayat implementasi Week 12
+dipertahankan melalui riwayat Git.
+
+### 13.2 Week 14 Current Status
+
 | Component | Status |
 |---|---|
-| Local Implementation | COMPLETED |
-| Local Automated Testing | PASSED - 35/35 |
-| AWS Environment Preparation | COMPLETED |
-| S3 Provisioning | COMPLETED |
-| Lambda Provisioning | COMPLETED |
-| Source Code Deployment | COMPLETED |
-| IAM Configuration | VERIFIED |
-| AWS Functional Testing | PASSED - 9/9 |
-| HTTP Interface Configuration | COMPLETED |
-| HTTP Connectivity | PASSED - HTTP 200 |
-| CloudWatch Monitoring | VERIFIED |
-| S3 Persistence Verification | PASSED |
-| Basic S3 Security | VERIFIED |
-| Resource Cleanup | NOT CONFIRMED |
+| Local application enhancement | COMPLETED |
+| Automated testing | PASS — 78/78 |
+| HTTP API testing script | COMPLETED |
+| Deployment package preparation | COMPLETED |
+| Deployment package validation | PASS |
+| AWS configuration planning | COMPLETED |
+| AWS redeployment | PENDING |
+| Live HTTP API verification | PENDING |
+| Persistence verification | PENDING |
+| Failure and recovery verification | PENDING |
+| Monitoring verification | PENDING |
+| Final documentation | IN PROGRESS |
+| Demo video | PENDING |
+| Resource cleanup | PENDING |
 
-**Overall Deployment Status: COMPLETED**
+**Overall Week 14 Deployment Status: IN PROGRESS**
 
-LabInventory telah berhasil di-deploy pada
-AWS Academy Cloud Foundations Sandbox Lingkungan Hidup.
+Persiapan implementasi lokal dan deployment package
+telah berhasil diselesaikan.
 
-AWS Lambda berhasil menjalankan logika aplikasi
-dan terintegrasi dengan Amazon S3 untuk melakukan
-operasi CRUD.
+Deployment dan pengujian aktual Week 14 akan dilakukan
+setelah seluruh persiapan lokal dan dokumentasi
+pendukung selesai.
 
-Konektivitas HTTPS terautentikasi telah diverifikasi
-melalui Lambda Function URL, sedangkan Amazon
-CloudWatch berhasil mencatat informasi eksekusi.
-
-Implementasi dan pengujian telah memenuhi target
-teknis prototipe akademik dengan batasan yang
-didokumentasikan.
+Hasil aktual AWS akan diperbarui berdasarkan bukti
+pengujian yang diperoleh pada sesi deployment final.
