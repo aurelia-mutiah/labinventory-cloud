@@ -1,5 +1,8 @@
-
 # Testing Plan — LabInventory
+
+**Track C — Serverless Architecture | Week 14 — In Progress**
+
+Hasil Week 12 dipertahankan sebagai baseline historis. Hasil Week 14 dibedakan antara pengujian lokal yang selesai dan pengujian AWS aktual yang belum dilaksanakan.
 
 ## 1. Testing Objective
 
@@ -34,9 +37,7 @@ Ruang lingkup pengujian meliputi:
 - Konfigurasi IAM execution role.
 - Pencatatan log aplikasi melalui CloudWatch.
 
-Pengujian performa skala besar, concurrent write,
-antarmuka pengguna, dan autentikasi pengguna aplikasi
-tidak termasuk dalam ruang lingkup prototipe.
+Week 14 menambahkan validasi data tersimpan, simulasi konflik conditional write, pengujian script HTTP SigV4, validasi package, persistensi setelah redeployment, dan failure/recovery. Load testing, pengujian concurrent write aktual berskala besar, frontend, dan autentikasi pengguna aplikasi tidak termasuk target utama.
 
 ## 3. Testing Environment
 
@@ -48,7 +49,7 @@ tidak termasuk dalam ruang lingkup prototipe.
 | Development Tool | Visual Studio Code |
 | Programming Language | Python 3.11.8 |
 | Testing Framework | unittest |
-| AWS SDK | boto3 |
+| AWS SDK | boto3 1.44.11 / botocore 1.44.11 |
 | Local Storage | JSON File |
 | AWS Simulation | Mock dan Botocore Stubber |
 | Version Control | Git dan GitHub |
@@ -56,7 +57,7 @@ tidak termasuk dalam ruang lingkup prototipe.
 
 ### 3.2 Cloud Environment
 
-| Komponen | Konfigurasi Aktual |
+| Komponen | Konfigurasi Week 12 / Target Week 14 |
 |---|---|
 | Environment | AWS Academy Cloud Foundations Sandbox Lingkungan Hidup |
 | Region | US East (N. Virginia) |
@@ -76,7 +77,7 @@ tidak termasuk dalam ruang lingkup prototipe.
 | Monitoring | Amazon CloudWatch |
 | Testing Interface | Lambda Console dan AWS CloudShell |
 
-## 4. Local Automated Testing
+## 4. Local Automated Testing — Week 12 Baseline
 
 ### 4.1 Inventory Unit Testing
 
@@ -178,7 +179,7 @@ bukan pengujian terhadap infrastruktur AWS aktual.
 Pengujian cloud dilakukan secara terpisah setelah
 provisioning selesai.
 
-## 5. Cloud Testing Prerequisites
+## 5. Cloud Testing Prerequisites — Week 12 Baseline
 
 Sebelum pengujian cloud dilakukan, konfigurasi berikut
 telah disiapkan:
@@ -204,7 +205,7 @@ Data yang digunakan merupakan data contoh untuk
 kebutuhan pengujian, bukan data inventaris
 laboratorium aktual.
 
-## 6. Cloud Functional Test Cases
+## 6. Cloud Functional Test Cases — Week 12 Baseline
 
 | ID | Test Scenario | Expected Status | Actual Status | Result |
 |---|---|---:|---:|---|
@@ -227,7 +228,7 @@ yang dikembalikan oleh Lambda handler.
 Status tersebut berbeda dari status HTTP aktual
 yang diperoleh melalui Lambda Function URL.
 
-## 7. Cloud Testing Procedure and Results
+## 7. Cloud Testing Procedure and Results — Week 12 Baseline
 
 Contoh event pada bagian ini dapat digunakan untuk
 mereplikasi skenario pengujian yang telah dilakukan.
@@ -570,7 +571,7 @@ aws_test_delete_not_found.png
 Status 404 merupakan response yang diharapkan
 pada skenario barang tidak ditemukan.
 
-## 8. Infrastructure and Connectivity Verification
+## 8. Infrastructure and Connectivity Verification — Week 12 Baseline
 
 ### IV-01 — Final S3 Storage Verification
 
@@ -790,7 +791,7 @@ keberhasilan akses layanan yang diperlukan aplikasi.
 Pengujian tidak mencakup audit seluruh kebijakan IAM
 atau pembuktian penerapan least privilege secara penuh.
 
-## 9. Testing Evidence
+## 9. Testing Evidence — Week 12 Baseline
 
 Screenshot pengujian disimpan pada folder:
 
@@ -858,7 +859,7 @@ Status 400 dan 404 pada negative testing dapat
 diklasifikasikan sebagai PASS apabila sesuai
 dengan expected result.
 
-## 11. Testing Summary
+## 11. Testing Summary — Week 12 Baseline
 
 ### 11.1 Automated Local Testing
 
@@ -898,7 +899,7 @@ pada bagian ini telah berhasil dilakukan.
 Persentase keberhasilan hanya berlaku untuk
 skenario yang benar-benar dilaksanakan.
 
-## 12. Testing Limitations
+## 12. Testing Limitations — Week 12 Baseline
 
 Pengujian yang belum dilakukan atau berada di luar
 ruang lingkup prototipe meliputi:
@@ -924,7 +925,7 @@ Keberhasilan pengujian tidak membuktikan bahwa
 sistem telah memenuhi seluruh kebutuhan keamanan,
 skalabilitas, dan reliabilitas lingkungan produksi.
 
-## 13. Acceptance Criteria
+## 13. Acceptance Criteria — Week 12 Baseline
 
 | Acceptance Criteria | Result |
 |---|---|
@@ -948,9 +949,9 @@ skalabilitas, dan reliabilitas lingkungan produksi.
 Seluruh acceptance criteria teknis utama prototipe
 LabInventory telah terpenuhi.
 
-## 14. Testing Status and Conclusion
+## 14. Testing Status and Conclusion — Week 12 Baseline
 
-**Overall Status: PASSED**
+**Week 12 Baseline Status: PASSED**
 
 Ringkasan hasil pengujian:
 
@@ -976,3 +977,174 @@ berhasil mencatat informasi eksekusi aplikasi.
 Sistem telah memenuhi target fungsional prototipe
 akademik dengan batasan pengujian dan implementasi
 yang telah didokumentasikan.
+
+## 15. Week 14 Automated Testing and Package Validation
+
+### 15.1 Regression Testing
+
+| Test Suite | File | Total | Passed | Failed |
+|---|---|---:|---:|---:|
+| Inventory and Storage | tests/test_inventory.py | 30 | 30 | 0 |
+| Simulated AWS Integration | tests/test_aws_integration.py | 30 | 30 | 0 |
+| HTTP API Script | tests/test_api_script.py | 18 | 18 | 0 |
+| Total | | 78 | 78 | 0 |
+
+```bash
+python -m unittest discover -s tests -v
+python -m pip check
+```
+
+Status: PASS (78/78). Pengujian lokal tidak menggunakan resource AWS aktual.
+
+Cakupan tambahan: validasi ID dan atribut data tersimpan, penolakan data rusak tanpa menimpa penyimpanan, pemulihan setelah data diperbaiki, S3 ETag, IfMatch, IfNoneMatch, konflik 409/412 dari S3 yang dipetakan menjadi HTTP 409, pemulihan setelah konflik, logging status response, dan signing request HTTP termasuk SHA-256 payload.
+
+### 15.2 Deployment Package Validation
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Package | labinventory-week14-deployment.zip |
+| Boto3 / Botocore | 1.44.11 / 1.44.16 |
+| Regression testing dengan SDK package | 78/78 PASS |
+| ZIP integrity dan required files | PASS |
+| Source consistency | PASS |
+| CA certificate dan forbidden filename check | PASS |
+| Lambda package size limits | PASS |
+| Isolated handler import | PASS |
+
+Validasi import tidak membuktikan bahwa handler telah berjalan pada AWS. Pemeriksaan nama file bukan audit rahasia yang menyeluruh.
+
+## 16. Week 14 Cloud Testing Plan
+
+### 16.1 Prerequisites
+
+- Sandbox aktif, region us-east-1, dan resource aktual telah diperiksa.
+- Package Week 14 telah diunggah; runtime Python 3.11, handler src.lambda_function.lambda_handler, LabRole, BUCKET_NAME dan OBJECT_KEY telah diverifikasi.
+- Bucket privat, objek inventory.json valid, Function URL AWS_IAM dan akses client tersedia.
+- Gunakan data sintetis. Jangan menimpa objek yang sudah berisi data tanpa pemeriksaan dan backup yang sesuai.
+- Catat konfigurasi aktual dan perubahan dari Week 12. Ikuti [Deployment Plan](deployment-plan.md).
+
+### 16.2 Live HTTP API Testing
+
+Jalankan dari AWS CloudShell dengan credential provider chain AWS SDK. Clone repository jika belum tersedia, pilih branch Week 14, dan siapkan dependency:
+
+```bash
+git clone https://github.com/aurelia-mutiah/labinventory-cloud.git
+cd labinventory-cloud
+git switch feature/week14-final
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 scripts/api_test.py --url "https://YOUR_FUNCTION_URL.lambda-url.us-east-1.on.aws/" --region us-east-1
+```
+
+Gunakan URL aktual; jangan memasukkan access key atau session token ke kode. Jika branch sudah digabung ke main, gunakan branch final yang sesuai.
+
+| ID | Skenario | Expected HTTP | Actual | Result |
+|---|---|---:|---|---|
+| HTTP-01 | GET initial inventory | 200 | — | NOT TESTED |
+| HTTP-02 | POST create barang | 201 | — | NOT TESTED |
+| HTTP-03 | GET verify created barang | 200 | — | NOT TESTED |
+| HTTP-04 | PUT update barang | 200 | — | NOT TESTED |
+| HTTP-05 | GET verify updated barang | 200 | — | NOT TESTED |
+| HTTP-06 | POST invalid quantity | 400 | — | NOT TESTED |
+| HTTP-07 | DELETE nonexistent barang | 404 | — | NOT TESTED |
+| HTTP-08 | DELETE test barang | 200 | — | NOT TESTED |
+| HTTP-09 | GET verify deletion | 200 | — | NOT TESTED |
+| HTTP-10 | Unsigned GET | 403 | — | NOT TESTED |
+
+Periksa status HTTP, struktur response, ID, atribut barang, dan hasil verifikasi pembacaan setelah perubahan. Target script: 10/10 PASS. Simpan output terminal dan exit status. Jika script berhenti lebih awal, catat skenario yang belum dijalankan. Periksa sisa data uji secara manual apabila cleanup otomatis gagal atau response create hilang. Jangan menghapus barang lain.
+
+### 16.3 Persistence After Redeployment (PS-01)
+
+Tujuan: membuktikan data tidak bergantung pada memori execution environment Lambda.
+
+1. Buat barang sintetis melalui HTTP POST terautentikasi; catat ID dan seluruh atribut.
+2. Verifikasi GET dan isi objek S3.
+3. Lakukan redeployment Lambda atau perubahan konfigurasi terkontrol yang memicu execution environment baru, tanpa mengubah objek S3. Misalnya ubah memory dari 128 ke 256 MB, tunggu update berhasil, lalu kembalikan ke 128 MB setelah pengujian.
+4. Jalankan GET terautentikasi kembali. Periksa log stream baru atau bukti cold start jika tersedia.
+5. Bandingkan ID dan atribut dengan data sebelum perubahan; verifikasi objek S3.
+6. Hapus hanya barang uji setelah bukti tersimpan.
+
+Expected: HTTP 200 dan data identik. Catat bukti perubahan konfigurasi serta execution environment baru; jika tidak dapat dibuktikan, laporkan hanya persistensi setelah redeployment/perubahan konfigurasi, bukan restart terverifikasi. Lambda tidak menyediakan tombol restart server biasa. Pengujian tidak mencakup terminasi seluruh sandbox.
+
+Actual: —. Result: NOT TESTED.
+
+### 16.4 Failure and Recovery (FR-01)
+
+1. Jalankan GET normal; catat HTTP 200 dan konfigurasi BUCKET_NAME asli.
+2. Pada lingkungan uji, ubah BUCKET_NAME ke nama bucket valid secara sintaks tetapi tidak tersedia untuk aplikasi. Jangan menghapus bucket atau mengubah IAM.
+3. Tunggu update Lambda selesai, lalu jalankan GET terautentikasi.
+4. Target HTTP 500 dengan pesan generik; periksa error pada CloudWatch.
+5. Segera kembalikan BUCKET_NAME asli, termasuk jika hasil langkah sebelumnya berbeda dari target.
+6. Tunggu update selesai; jalankan GET kembali dan bandingkan data dengan kondisi awal.
+
+Expected: 200 → 500 → 200, data asli tidak berubah, error tercatat. Jika konfigurasi tidak dapat dipulihkan, hentikan pengujian dan catat BLOCKED. Jangan menjalankan operasi tulis saat konfigurasi salah.
+
+Actual: —. Result: NOT TESTED.
+
+### 16.5 Security and Observability
+
+| ID | Pemeriksaan | Expected | Actual | Result |
+|---|---|---|---|---|
+| SEC-01 | Function URL authentication | AWS_IAM | — | NOT TESTED |
+| SEC-02 | Unsigned request (HTTP-10) | HTTP 403 | — | NOT TESTED |
+| SEC-03 | S3 Block Public Access | On | — | NOT TESTED |
+| SEC-04 | S3 default encryption | SSE-S3 | — | NOT TESTED |
+| SEC-05 | Lambda execution role | LabRole; akses S3 dan logs berfungsi | — | NOT TESTED |
+| SEC-06 | Final repository secret review | Tidak ada credential aktual yang ditemukan | — | NOT TESTED |
+| OBS-01 | CloudWatch request/response logs | Method, path, status | — | NOT TESTED |
+| OBS-02 | Failure/recovery logs | Error dan eksekusi normal setelah pemulihan | — | NOT TESTED |
+
+Log group target: `/aws/lambda/labinventory-crud`. Cocokkan waktu pengujian dan log aktual. HTTP 403 dari AWS tidak harus menghasilkan log handler karena request dapat ditolak sebelum invocation. LabRole adalah role sandbox; keberhasilan akses bukan bukti least privilege.
+
+### 16.6 Storage Consistency Verification
+
+Conditional writes diuji secara lokal melalui Stubber dan mock, termasuk konflik dan pemulihan. Keberhasilan POST/PUT/DELETE aktual akan memverifikasi jalur conditional write normal. Konflik concurrent write aktual belum diuji dan tidak boleh diklaim PASS berdasarkan pengujian lokal.
+
+## 17. Week 14 Evidence
+
+### 17.1 Evidence Lokal Tersedia
+
+| File | Keterangan |
+|---|---|
+| w14_02_final_automated_testing.png | 60 tests pada tahap peningkatan aplikasi |
+| w14_03_complete_regression_testing.png | 75 tests pada tahap pengembangan script |
+| w14_04_final_regression_testing.png | 78 tests final |
+| w14_05_deployment_sdk_testing.png | 78 tests dengan SDK package |
+| w14_06_deployment_zip_validation.png | Validasi ZIP |
+| w14_07_deployment_handler_validation.png | Isolated handler import |
+
+### 17.2 Evidence Cloud yang Direncanakan
+
+| Evidence | Status |
+|---|---|
+| Konfigurasi Lambda, S3, IAM, Function URL aktual | PENDING |
+| Output HTTP CRUD dan ringkasan 10 skenario | PENDING |
+| Data S3 sebelum dan sesudah perubahan | PENDING |
+| Persistensi setelah redeployment dan bukti environment baru | PENDING |
+| Failure/recovery dan pemulihan konfigurasi | PENDING |
+| Unsigned HTTP request dan konfigurasi keamanan | PENDING |
+| CloudWatch Logs | PENDING |
+| Final as-built diagram dan demo video | PENDING |
+| Cleanup dan status sandbox | PENDING |
+
+Simpan bukti mentah di evidence/raw/ dan catat hasil aktual beserta tanggal, versi kode, dan nama bukti. Sensor credentials, token, header Authorization, presigned URL, dan informasi sensitif sebelum dibagikan. Jangan memasukkan screenshot mentah ke Git.
+
+## 18. Week 14 Acceptance Criteria and Status
+
+| Acceptance Criteria | Status |
+|---|---|
+| Local automated testing 78/78 | PASS |
+| Deployment package validation | PASS |
+| Deployment aktual AWS Week 14 | NOT TESTED |
+| Empat CRUD melalui endpoint HTTPS aktual | NOT TESTED |
+| Sepuluh skenario HTTP API | NOT TESTED |
+| Persistensi setelah redeployment | NOT TESTED |
+| Failure and recovery | NOT TESTED |
+| Security dan monitoring aktual | NOT TESTED |
+| Final repository secret review | NOT TESTED |
+| Evidence cloud, demo, dan cleanup | PENDING |
+
+**Overall Week 14 Status: IN PROGRESS.**
+
+Hasil lokal telah memenuhi target regression testing. Hasil Week 12 merupakan baseline historis, bukan bukti deployment Week 14. Perbarui kolom actual dan result hanya setelah pengujian aktual. Status PASS keseluruhan belum dapat diberikan. Load testing, penetration testing, full least-privilege audit, dan concurrent write aktual tidak diklaim selesai.

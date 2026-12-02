@@ -1,4 +1,3 @@
-
 # Evidence Documentation — LabInventory
 
 ## 1. Purpose
@@ -11,7 +10,7 @@ Dokumen ini berfungsi sebagai indeks bukti pengerjaan dan referensi penyusunan l
 
 ---
 
-## 2. Directory Structure
+## 2. Directory Structure — Week 12 Baseline
 
 ```text
 evidence/
@@ -61,7 +60,7 @@ Dokumen `README.md` tetap dilacak oleh Git sebagai indeks bukti pengerjaan.
 
 ## 3. Evidence Naming Convention
 
-Screenshot menggunakan tiga format penamaan:
+Screenshot Week 12 menggunakan tiga format penamaan. Week 14 menggunakan prefix `w14_` (lihat bagian 13–14):
 
 ```text
 NN_deskripsi_bukti.png
@@ -83,7 +82,7 @@ ID evidence pada dokumen ini digunakan sebagai referensi dokumentasi dan tidak m
 
 ---
 
-## 4. Evidence Checklist
+## 4. Evidence Checklist — Week 12 Baseline
 
 ### 4.1 Local Development and Testing
 
@@ -389,7 +388,7 @@ Akses terhadap data inventaris dilakukan melalui Lambda yang menggunakan executi
 
 ---
 
-## 5. Evidence Summary
+## 5. Evidence Summary — Week 12 Baseline
 
 | Evidence Category | Total | Collected |
 |---|---:|---:|
@@ -418,7 +417,7 @@ Seluruh bukti mentah disimpan secara lokal dan tidak diunggah ke repository publ
 
 ---
 
-## 6. Additional Final Documentation Evidence
+## 6. Additional Final Documentation Evidence — Week 12
 
 Bukti tambahan telah dikumpulkan pada tahap finalisasi repository dan dokumentasi.
 
@@ -585,7 +584,7 @@ Screenshot mentah tetap disimpan secara lokal dan tidak diunggah ke repository p
 
 ---
 
-## 10. Evidence Selection for Final Report
+## 10. Evidence Selection — Week 12 Baseline
 
 Tidak seluruh screenshot harus dimasukkan ke dalam bagian utama laporan.
 
@@ -654,6 +653,7 @@ Seluruh screenshot yang dipilih perlu diperiksa keterbacaan dan keamanan informa
 | [Architecture Documentation](../docs/architecture.md) | Diagram, konfigurasi, dan keputusan arsitektur |
 | [Design Brief](../docs/design-brief.md) | Gambaran sistem, tujuan, model data, dan hasil implementasi |
 | [Deployment Plan](../docs/deployment-plan.md) | Prosedur provisioning dan deployment AWS |
+| [AWS Testing Guide](../docs/aws-testing-guide.md) | Panduan operasional pengujian Week 14 |
 | [Testing Plan](../docs/testing-plan.md) | Skenario, hasil, dan referensi bukti pengujian |
 | [Project README](../README.md) | Gambaran umum repository dan panduan penggunaan |
 | [Evidence Documentation](README.md) | Indeks bukti pengembangan dan implementasi |
@@ -662,7 +662,7 @@ Seluruh dokumentasi harus konsisten dengan konfigurasi aktual dan hasil pengujia
 
 ---
 
-## 12. Current Status
+## 12. Historical Status — Week 12
 
 | Evidence Category | Status |
 |---|---|
@@ -698,9 +698,9 @@ Seluruh dokumentasi harus konsisten dengan konfigurasi aktual dan hasil pengujia
 
 **Final Documentation Evidence Status: Collected**
 
-**Overall Evidence Collection Status: COMPLETED**
+**Week 12 Evidence Collection Status: COMPLETED**
 
-**Final Report Status: IN PROGRESS**
+**Historical report preparation status: IN PROGRESS (before Week 12 submission)**
 
 Bukti teknis utama LabInventory telah dikumpulkan dan mencakup pengembangan lokal, deployment AWS, pengujian CRUD, konektivitas HTTPS, keamanan dasar, persistensi data, serta monitoring.
 
@@ -709,6 +709,108 @@ Bukti repository final, riwayat commit, dan diagram arsitektur juga telah dikump
 Seluruh bukti disimpan secara lokal untuk mendukung penyusunan laporan akhir tugas Cloud Computing.
 
 Pemilihan dan penyesuaian bukti pada laporan akhir masih dalam tahap finalisasi.
+
+---
+
+## 13. Week 14 — Local Evidence
+
+Jumlah PNG pada folder `evidence/raw/` berdasarkan pemeriksaan terminal 2 Desember 2026: 38. Daftar enam file berikut mengacu pada pemeriksaan file sebelumnya; keterbacaan gambar dan kecocokan nama perlu diperiksa kembali sebelum pengumpulan.
+
+| ID | Filename | Description | Status |
+|---|---|---|---|
+| W14-02 | w14_02_final_automated_testing.png | 60 automated tests passed | Collected |
+| W14-03 | w14_03_complete_regression_testing.png | 75 regression tests passed | Collected |
+| W14-04 | w14_04_final_regression_testing.png | 78 regression tests passed | Collected |
+| W14-05 | w14_05_deployment_sdk_testing.png | 78 tests dengan dependency deployment | Collected |
+| W14-06 | w14_06_deployment_zip_validation.png | Validasi integritas dan isi ZIP | Collected |
+| W14-07 | w14_07_deployment_handler_validation.png | Validasi import handler secara terisolasi | Collected |
+
+Nomor W14-01 tidak digunakan karena screenshot baseline tersebut tidak tersedia. Tidak perlu membuat ulang bukti historis.
+
+| Test suite | Passed | Total |
+|---|---:|---:|
+| Inventory and Storage | 30 | 30 |
+| Simulated AWS Integration | 30 | 30 |
+| HTTP API Script | 18 | 18 |
+| Total | 78 | 78 |
+
+Pengujian lokal menggunakan mock dan Stubber untuk interaksi AWS. Validasi package tidak membuktikan deployment aktual. Package Week 14: `labinventory-week14-deployment.zip` (17.08 MiB, 2274 files).
+
+## 14. Week 14 — Evidence Collection Checklist
+
+Nama berikut merupakan rencana, bukan file yang sudah tersedia. Satu screenshot boleh mencakup beberapa pemeriksaan jika terbaca jelas. Simpan output pengujian lengkap secara lokal bila memungkinkan. Catat hasil aktual pada testing plan; jangan mengubah kegagalan menjadi PASS.
+
+| Filename (planned) | Bukti yang perlu terlihat | Status |
+|---|---|---|
+| w14_08_sandbox_region.png | Sesi aktif dan region aktual | Pending |
+| w14_09_s3_storage.png | Bucket dan objek inventory.json | Pending |
+| w14_10_lambda_deployment.png | Upload package berhasil dan function aktif | Pending |
+| w14_11_lambda_configuration.png | Runtime, handler, memory, timeout; ambil tambahan bila perlu | Pending |
+| w14_12_lambda_environment.png | BUCKET_NAME dan OBJECT_KEY aktual | Pending |
+| w14_13_function_url_iam.png | Function URL dengan AWS_IAM | Pending |
+| w14_14_initial_connectivity.png | Signed GET HTTP 200 | Pending |
+| w14_15_http_create.png | POST 201 dan ID barang | Pending |
+| w14_16_http_read.png | GET 200 dan barang yang dibuat | Pending |
+| w14_17_http_update.png | PUT 200 dan atribut berubah | Pending |
+| w14_18_http_verify_update.png | GET 200 dengan ID sama dan atribut baru | Pending |
+| w14_19_http_negative_tests.png | Jumlah negatif 400 dan ID tidak ada 404 | Pending |
+| w14_20_http_delete.png | DELETE 200 | Pending |
+| w14_21_http_verify_delete.png | GET 200, ID uji tidak ada | Pending |
+| w14_22_http_unsigned.png | Unsigned GET 403 | Pending |
+| w14_23_http_test_summary.png | Ringkasan 10 skenario dan hasil aktual | Pending |
+| w14_24_persistence_before.png | ID dan atribut barang sebelum perubahan Lambda | Pending |
+| w14_25_persistence_s3.png | Barang uji tersimpan di S3 | Pending |
+| w14_26_persistence_redeploy.png | Perubahan konfigurasi Lambda selesai, tanpa mengubah objek S3 | Pending |
+| w14_27_persistence_after.png | GET setelah perubahan, ID dan atribut sama | Pending |
+| w14_28_persistence_execution.png | Bukti execution environment baru, misalnya INIT_START atau log stream baru jika tersedia | Pending |
+| w14_29_failure_normal.png | GET normal 200 sebelum simulasi | Pending |
+| w14_30_failure_configuration.png | BUCKET_NAME sementara yang tidak valid | Pending |
+| w14_31_failure_response.png | HTTP 500 dengan pesan generik | Pending |
+| w14_32_failure_cloudwatch.png | Error penyimpanan pada CloudWatch | Pending |
+| w14_33_recovery_configuration.png | BUCKET_NAME asli dikembalikan | Pending |
+| w14_34_recovery_response.png | GET 200 kembali dan data tetap sesuai | Pending |
+| w14_35_s3_public_access.png | Block All Public Access aktif | Pending |
+| w14_36_s3_encryption.png | Enkripsi aktual | Pending |
+| w14_37_lambda_permissions.png | LabRole dan izin layanan yang relevan | Pending |
+| w14_38_cloudwatch_logs.png | Request, response status dan log eksekusi | Pending |
+| w14_39_final_storage.png | Data uji dibersihkan tanpa menghapus data lain | Pending |
+| w14_40_as_built_architecture.png | Diagram disesuaikan dengan resource aktual | Pending |
+| w14_41_final_repository.png | README dan source code final di GitHub | Pending |
+| w14_42_final_commit_history.png | Riwayat commit final | Pending |
+| w14_43_cleanup.png | Bukti cleanup atau End Lab dan status yang benar-benar terlihat | Pending |
+
+Pengujian persistensi harus mempertahankan objek S3. Jangan mengklaim restart terverifikasi apabila tidak ada bukti pergantian execution environment; catat hanya hasil redeployment yang terbukti. Simulasi kegagalan tidak boleh menghapus bucket atau mengubah izin IAM. Kembalikan konfigurasi asli segera setelah pengujian. Gunakan data sintetis dan hapus hanya barang uji. Jangan menjalankan cleanup resource sebelum demo selesai dan kebutuhan akses penilaian dipastikan.
+
+## 15. Mapping to Week 14 Assessment
+
+| Assessment | Bobot | Bukti utama |
+|---|---:|---|
+| Architecture design | 20 | Diagram as-built, README, keputusan dan trade-off arsitektur |
+| AWS deployment | 25 | W14-08–14, integrasi Lambda dan S3 |
+| Application functionality | 20 | W14-15–23, hasil CRUD melalui HTTPS |
+| Security and testing | 15 | W14-04–07, W14-19, W14-22–39, hasil audit Git |
+| Documentation | 10 | README, testing plan, deployment/cleanup guide, repository dan evidence package |
+| Demo and understanding | 10 | Video 3–5 menit: live endpoint, CRUD, data S3, resource AWS, test evidence dan trade-off |
+
+Pemetaan merupakan panduan pemilihan bukti, bukan prediksi nilai. Tidak semua screenshot harus masuk laporan utama; pilih bukti yang jelas dan tidak redundan. Video direkam saat endpoint masih aktif. Periksa akses repository dan video sebelum submit.
+
+## 16. Week 14 — Current Evidence Status
+
+| Category | Status |
+|---|---|
+| Week 12 screenshots | 32 (baseline) |
+| Week 14 local screenshots | 6 (collected) |
+| Total PNG observed | 38 |
+| Week 14 automated tests | 78/78 PASS |
+| Week 14 actual AWS deployment and HTTP testing | Pending |
+| Persistence and failure/recovery | Pending |
+| Security and monitoring verification | Pending |
+| Final as-built diagram and demo video | Pending |
+| Final evidence package and cleanup | Pending |
+
+**Overall Week 14 Evidence Status: IN PROGRESS**
+
+Diagram target tersedia pada [PNG](../docs/architecture.png) dan [Draw.io](../docs/architecture.drawio). Status as-built menunggu verifikasi AWS. Simpan screenshot mentah pada `evidence/raw/` dan salinan tersensor secara lokal. Jangan bagikan credential, token, private key, header Authorization, atau presigned URL. Periksa juga address bar browser dan output terminal. Masking tidak boleh mengubah status HTTP, ID barang uji yang diperlukan untuk verifikasi, atau hasil pengujian.
 
 ---
 
