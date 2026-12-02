@@ -3,6 +3,8 @@
 
 from uuid import uuid4
 
+from src.storage import StorageError
+
 
 VALID_CONDITIONS = (
     "Baik",
@@ -83,11 +85,68 @@ class InventoryService:
             "kondisi": data["kondisi"],
         }
 
+    def validate_stored_inventory(self, barang_list):
+        """Memastikan seluruh data penyimpanan valid."""
+
+        if not isinstance(barang_list, list):
+            raise StorageError(
+                "Format penyimpanan harus berupa list."
+            )
+
+        existing_ids = set()
+
+        for index, barang in enumerate(barang_list):
+            if not isinstance(barang, dict):
+                raise StorageError(
+                    f"Data barang pada indeks {index} "
+                    "harus berupa objek."
+                )
+
+            id_barang = barang.get("id_barang")
+
+            if (
+                not isinstance(id_barang, str)
+                or not id_barang.strip()
+                or id_barang != id_barang.strip()
+            ):
+                raise StorageError(
+                    f"ID barang pada indeks {index} tidak valid."
+                )
+
+            if id_barang in existing_ids:
+                raise StorageError(
+                    f"Duplikasi ID barang pada indeks {index}."
+                )
+
+            existing_ids.add(id_barang)
+
+            try:
+                self.validate_barang(barang)
+            except ValidationError as error:
+                raise StorageError(
+                    f"Data barang pada indeks {index} tidak valid."
+                ) from error
+
+        return barang_list
+
+    def load_inventory(self):
+        """Membaca dan memvalidasi data dari penyimpanan."""
+
+        barang_list = self.storage.load()
+
+        return self.validate_stored_inventory(barang_list)
+
+    def save_inventory(self, barang_list):
+        """Memvalidasi data sebelum menyimpannya."""
+
+        self.validate_stored_inventory(barang_list)
+        self.storage.save(barang_list)
+
     def create_barang(self, data):
         """Menambahkan barang baru ke penyimpanan."""
 
         validated_data = self.validate_barang(data)
-        barang_list = self.storage.load()
+        barang_list = self.load_inventory()
 
         existing_ids = {
             barang["id_barang"] for barang in barang_list
@@ -105,19 +164,19 @@ class InventoryService:
         }
 
         barang_list.append(barang_baru)
-        self.storage.save(barang_list)
+        self.save_inventory(barang_list)
 
         return barang_baru
 
     def get_all_barang(self):
         """Mengembalikan seluruh data barang."""
 
-        return self.storage.load()
+        return self.load_inventory()
 
     def get_barang_by_id(self, id_barang):
         """Mencari barang berdasarkan ID."""
 
-        barang_list = self.storage.load()
+        barang_list = self.load_inventory()
 
         for barang in barang_list:
             if barang["id_barang"] == id_barang:
@@ -131,7 +190,7 @@ class InventoryService:
         """Memperbarui data barang berdasarkan ID."""
 
         validated_data = self.validate_barang(data)
-        barang_list = self.storage.load()
+        barang_list = self.load_inventory()
 
         for index, barang in enumerate(barang_list):
             if barang["id_barang"] == id_barang:
@@ -142,7 +201,7 @@ class InventoryService:
                 }
 
                 barang_list[index] = barang_baru
-                self.storage.save(barang_list)
+                self.save_inventory(barang_list)
 
                 return barang_baru
 
@@ -153,13 +212,13 @@ class InventoryService:
     def delete_barang(self, id_barang):
         """Menghapus barang berdasarkan ID."""
 
-        barang_list = self.storage.load()
+        barang_list = self.load_inventory()
 
         for index, barang in enumerate(barang_list):
             if barang["id_barang"] == id_barang:
 
                 barang_dihapus = barang_list.pop(index)
-                self.storage.save(barang_list)
+                self.save_inventory(barang_list)
 
                 return barang_dihapus
 

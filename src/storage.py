@@ -9,6 +9,10 @@ class StorageError(Exception):
     """Exception ketika terjadi kesalahan penyimpanan."""
 
 
+class StorageConflictError(StorageError):
+    """Exception ketika terjadi konflik perubahan data."""
+
+
 class JsonStorage:
     """Mengelola penyimpanan data inventaris secara lokal."""
 

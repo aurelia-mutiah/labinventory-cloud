@@ -1,4 +1,3 @@
-
 # Design Brief — LabInventory
 
 ## Identitas Mahasiswa
@@ -8,32 +7,13 @@
 - Kelas: Teknologi Informasi/B
 - Mata Kuliah: Cloud Computing
 - Judul Proyek: LabInventory — Sistem Inventaris Barang Laboratorium Berbasis Cloud
+- Architecture Track: Track C — Serverless Architecture
 
-## 1. Gambaran Umum dan Latar Belakang
+## 1. Latar Belakang dan Tujuan
 
-LabInventory merupakan prototipe sistem inventaris barang
-laboratorium berbasis cloud yang dikembangkan untuk membantu
-pengelolaan data peralatan dan barang laboratorium secara
-terpusat.
+LabInventory merupakan prototipe inventaris barang laboratorium berbasis cloud untuk membantu pencatatan dan pembaruan data secara terpusat. Pendekatan serverless mengurangi kebutuhan pengelolaan server secara langsung. Sistem menyediakan empat operasi CRUD melalui REST API HTTPS terautentikasi, penyimpanan persisten, validasi data, konsistensi perubahan, dan monitoring.
 
-Pencatatan inventaris secara manual dapat menyebabkan
-ketidaksesuaian data, kesulitan memperbarui informasi barang,
-dan keterbatasan akses terhadap informasi inventaris.
-
-LabInventory memanfaatkan pendekatan serverless pada Amazon
-Web Services (AWS) untuk menyediakan fungsi pengelolaan
-data tanpa harus menyediakan dan mengelola server fisik
-secara mandiri.
-
-## 2. Tujuan
-
-- Menyediakan sistem pengelolaan data inventaris laboratorium.
-- Mengimplementasikan empat operasi CRUD terhadap entitas Barang.
-- Memanfaatkan layanan cloud untuk pemrosesan dan penyimpanan data.
-- Mengimplementasikan konfigurasi dasar infrastruktur AWS.
-- Menguji fungsi aplikasi, keamanan dasar, dan konektivitas layanan cloud.
-
-## 3. Ruang Lingkup
+## 2. Ruang Lingkup
 
 Sistem berfokus pada pengelolaan satu entitas, yaitu Barang,
 dengan empat fungsi utama:
@@ -43,11 +23,15 @@ dengan empat fungsi utama:
 3. Memperbarui data barang berdasarkan ID.
 4. Menghapus data barang berdasarkan ID.
 
+Sistem juga menyediakan validasi data, penanganan kesalahan,
+penyimpanan persisten, autentikasi AWS IAM, dan pencatatan
+aktivitas aplikasi.
+
 Frontend, autentikasi pengguna pada tingkat aplikasi,
 peminjaman barang, dan pelaporan inventaris tidak termasuk
 dalam ruang lingkup prototipe.
 
-## 4. Model Data
+## 3. Model Data
 
 | Atribut | Tipe Data | Keterangan |
 |---|---|---|
@@ -60,7 +44,14 @@ dalam ruang lingkup prototipe.
 Data inventaris disimpan dalam bentuk array JSON pada
 objek inventory.json di Amazon S3.
 
-## 5. Rancangan API
+Aplikasi melakukan validasi terhadap data masukan dan
+struktur data yang tersimpan, termasuk pemeriksaan ID
+barang, duplikasi ID, serta validitas atribut barang.
+
+Data yang digunakan dalam pengujian merupakan data
+contoh, bukan data inventaris laboratorium aktual.
+
+## 4. Rancangan API
 
 | Method | Endpoint | Fungsi | Success Status |
 |---|---|---|---|
@@ -73,122 +64,103 @@ Pertukaran data menggunakan format JSON. Operasi PUT
 menggunakan pembaruan penuh terhadap atribut barang
 dengan mempertahankan ID yang sudah ada.
 
-Sistem juga menangani kesalahan input dengan status
-400 Bad Request dan barang yang tidak ditemukan dengan
-status 404 Not Found.
+### Error Handling
 
-## 6. Arsitektur Cloud
+| Status Code | Keterangan |
+|---|---|
+| 400 Bad Request | Input atau request tidak valid |
+| 403 Forbidden | Akses ditolak oleh mekanisme autentikasi atau izin AWS |
+| 404 Not Found | Barang atau endpoint tidak ditemukan |
+| 405 Method Not Allowed | HTTP method tidak didukung |
+| 409 Conflict | Terjadi konflik perubahan data inventaris |
+| 500 Internal Server Error | Terjadi kesalahan internal atau penyimpanan |
 
-LabInventory diimplementasikan menggunakan arsitektur
-serverless pada AWS Academy Cloud Foundations Sandbox
-Lingkungan Hidup, region US East (N. Virginia), us-east-1.
+Status 403 berasal dari mekanisme akses AWS, sedangkan
+status lainnya ditangani oleh aplikasi sesuai dengan
+kondisi request dan penyimpanan.
+
+## 5. Arsitektur Cloud
+
+Track C — Serverless Architecture, diimplementasikan pada AWS Academy Cloud Foundations Sandbox Lingkungan Hidup, region `us-east-1`. Deployment Week 14 diverifikasi pada 2 Desember 2026.
 
 | Layanan | Peran |
 |---|---|
-| AWS Lambda | Menjalankan logika CRUD, routing, dan validasi data |
-| Lambda Function URL | Menyediakan antarmuka HTTPS |
-| Amazon S3 | Menyimpan data inventaris dalam format JSON |
-| AWS IAM | Mengatur autentikasi dan izin akses layanan |
-| Amazon CloudWatch | Mencatat log dan informasi eksekusi Lambda |
+| Lambda Function URL | Endpoint HTTPS dengan AWS_IAM |
+| AWS Lambda | Routing, validasi, dan CRUD |
+| Amazon S3 | Penyimpanan persisten `inventory.json` |
+| AWS IAM | Autentikasi dan izin akses |
+| Amazon CloudWatch | Logging dan monitoring |
+| AWS CloudShell | Client pengujian HTTP |
 
-Client mengirimkan request HTTPS melalui Lambda Function
-URL menggunakan autentikasi AWS_IAM. AWS Lambda memproses
-request, menjalankan operasi CRUD, serta membaca atau
-memperbarui data pada Amazon S3.
+Client menandatangani request dengan AWS SigV4, mengakses Function URL, kemudian Lambda memproses request dan membaca atau memperbarui S3. Response dikembalikan dalam format JSON dan aktivitas dicatat pada CloudWatch.
 
-Informasi eksekusi Lambda dicatat melalui Amazon CloudWatch.
+Function URL dan S3 merupakan adaptasi Track C untuk prototipe satu entitas: lebih sederhana daripada menambahkan API Gateway dan database terpisah, tetapi memiliki keterbatasan pengelolaan API dan skalabilitas penyimpanan. Diagram aktual tersedia pada [Architecture Design](architecture.md).
 
-Lambda Function URL dipilih karena menyediakan antarmuka
-HTTPS langsung tanpa memerlukan komponen API Gateway.
+## 6. Keamanan dan Konsistensi Data
 
-Amazon S3 dipilih karena kebutuhan penyimpanan prototipe
-masih sederhana dan hanya mencakup satu entitas utama.
+S3 menggunakan Block All Public Access dan SSE-S3. Lambda menggunakan LabRole bawaan sandbox, bukan custom least-privilege policy. Function URL menggunakan AWS_IAM; kredensial tidak ditanamkan dalam source code. Komunikasi menggunakan HTTPS tanpa custom VPC.
 
-Diagram dan konfigurasi arsitektur secara lengkap tersedia
-pada dokumen architecture.md.
+Validasi input dan data tersimpan mencegah pemrosesan data tidak valid. Conditional writes menggunakan ETag dengan IfMatch atau IfNoneMatch untuk mengurangi lost update. Konflik menghasilkan HTTP 409; client perlu membaca ulang data sebelum mencoba kembali. Konflik telah diuji melalui simulasi lokal, bukan pengujian concurrent write langsung pada AWS.
 
-## 7. Keamanan dan Jaringan
-
-Implementasi menerapkan konfigurasi keamanan berikut:
-
-- Amazon S3 Block Public Access diaktifkan.
-- Default encryption menggunakan SSE-S3.
-- AWS Lambda menggunakan execution role LabRole.
-- Lambda Function URL menggunakan autentikasi AWS_IAM.
-- Request HTTPS ditandatangani menggunakan AWS Signature Version 4.
-- Kredensial AWS tidak disimpan dalam source code atau repository.
-- Screenshot mentah dikecualikan dari pelacakan Git.
-
-Arsitektur tidak menggunakan custom VPC, subnet, NAT Gateway,
-atau Internet Gateway. Komunikasi antar layanan memanfaatkan
-jaringan yang dikelola AWS dan menggunakan HTTPS.
-
-AWS Lambda dan Amazon S3 berada pada region yang sama,
-yaitu us-east-1.
-
-## 8. Hasil Pengujian
+## 7. Ringkasan Hasil Implementasi
 
 | Pengujian | Hasil |
 |---|---|
-| Unit testing lokal | 20/20 PASS |
-| Simulasi integrasi AWS secara lokal | 15/15 PASS |
-| Pengujian fungsional AWS Lambda | 9/9 PASS |
-| Konektivitas HTTPS melalui Function URL | HTTP 200 OK |
-| Verifikasi penyimpanan Amazon S3 | PASS |
-| Verifikasi Amazon CloudWatch Logs | PASS |
-| Verifikasi Block Public Access dan SSE-S3 | PASS |
+| Week 12 baseline | 35/35 lokal; 9/9 Lambda Test Event; HTTP GET 200 |
+| Week 14 automated tests | 78/78 PASS |
+| Deployment package validation | PASS |
+| Live HTTP API dan regression | 10/10 PASS pada masing-masing dua pelaksanaan |
+| Persistensi | Data tetap tersedia setelah perubahan memori Lambda 128 ke 256 MB dan execution environment baru |
+| Failure/recovery | HTTP 200 → 500 (NoSuchBucket) → 200; data tetap utuh |
+| Keamanan | Unsigned request 403; AWS_IAM, S3 public access blocks, SSE-S3 dan LabRole diverifikasi |
+| Monitoring | CloudWatch request, response dan error logs tersedia |
+| Cleanup | DELETE 200; GET akhir total 0; S3 berisi [] |
 
-Seluruh operasi CRUD berhasil diuji melalui Lambda Test
-Event, termasuk validasi jumlah negatif dan penanganan
-barang yang tidak ditemukan.
+Konfigurasi Lambda dikembalikan ke 128 MB, timeout 15 detik, dan bucket asli. End Lab telah memulai terminasi resource; penyelesaian terminasi dan penghentian biaya tidak diverifikasi. Endpoint tidak diasumsikan masih aktif. Prosedur dan bukti pengujian tersedia pada [Testing Plan](testing-plan.md).
 
-Pengujian konektivitas HTTPS dilakukan menggunakan AWS
-CloudShell melalui metode GET /barang dengan autentikasi
-AWS_IAM dan menghasilkan HTTP Status 200.
-
-Pemeriksaan akhir Amazon S3 menunjukkan bahwa objek
-inventory.json kembali berisi array kosong setelah
-rangkaian pengujian CRUD dan validasi selesai.
-
-## 9. Batasan dan Asumsi
+## 8. Batasan dan Asumsi
 
 - Sistem merupakan prototipe akademik, bukan sistem produksi.
 - Penyimpanan menggunakan satu objek JSON.
-- Concurrent write belum ditangani secara aman.
+- Setiap perubahan memerlukan pembacaan dan penulisan
+  kembali data inventaris.
+- Conditional writes mengurangi risiko lost update,
+  tetapi tidak menghilangkan keterbatasan skalabilitas.
+- Client perlu menangani konflik HTTP 409; konflik aktual
+  pada AWS belum diuji secara langsung.
 - IAM mengikuti kebijakan LabRole bawaan sandbox.
+- Custom least-privilege IAM policy belum diterapkan
+  secara penuh.
 - Belum tersedia frontend dan autentikasi pengguna aplikasi.
-- Pengujian HTTP langsung baru mencakup metode GET.
-- Belum dilakukan load testing.
+- Belum dilakukan load testing dan penetration testing.
+- Persistensi data bergantung pada keberadaan resource S3.
 - Ketersediaan infrastruktur mengikuti kebijakan dan masa
   aktif AWS Academy Sandbox.
 
 Pengembangan berikutnya dapat mempertimbangkan penggunaan
 Amazon DynamoDB, custom IAM policy berdasarkan prinsip
-least privilege, dan antarmuka pengguna.
+least privilege, antarmuka pengguna, serta pengujian
+keamanan dan performa yang lebih menyeluruh.
 
-## 10. Repository
+## 9. Repository dan Dokumentasi
 
-Source code, dokumentasi arsitektur, deployment plan,
-testing plan, dan riwayat pengembangan tersedia pada:
+Source code, dokumentasi, dan riwayat pengembangan
+tersedia pada:
 
 https://github.com/aurelia-mutiah/labinventory-cloud
+
+Dokumentasi pendukung:
+
+- [README](../README.md)
+- [Architecture Design](architecture.md)
+- [As-built Architecture Diagram](architecture.png)
+- [Deployment Plan](deployment-plan.md)
+- [Testing Plan](testing-plan.md)
+- [Evidence Documentation](../evidence/README.md)
 
 Repository menggunakan Git untuk mencatat perkembangan
 implementasi secara bertahap.
 
-## 11. Status Implementasi dan Kesimpulan
+## 10. Kesimpulan
 
-**Status: Implemented and Tested**
-
-LabInventory telah berhasil diimplementasikan sebagai
-prototipe sistem inventaris barang laboratorium berbasis
-cloud menggunakan pendekatan serverless.
-
-Integrasi AWS Lambda dengan Amazon S3 berhasil menjalankan
-seluruh operasi CRUD. Lambda Function URL menyediakan akses
-HTTPS terautentikasi, sedangkan Amazon CloudWatch menyediakan
-pencatatan aktivitas eksekusi.
-
-Hasil pengujian menunjukkan bahwa fungsi utama aplikasi,
-konektivitas layanan cloud, dan konfigurasi keamanan dasar
-telah berjalan sesuai dengan tujuan pengembangan prototipe.
+LabInventory berhasil diimplementasikan dan diverifikasi selama sesi AWS Week 14. Empat operasi CRUD, penyimpanan persisten, autentikasi AWS IAM, monitoring, dan pemulihan kesalahan telah diuji. Sistem tetap merupakan prototipe akademik dengan batasan yang dijelaskan di atas.

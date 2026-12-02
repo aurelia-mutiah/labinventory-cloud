@@ -13,7 +13,11 @@ from botocore.stub import Stubber
 from botocore.response import StreamingBody
 
 from src.s3_storage import S3Storage
-from src.storage import JsonStorage, StorageError
+from src.storage import (
+    JsonStorage,
+    StorageError,
+    StorageConflictError,
+)
 from src.lambda_function import lambda_handler
 
 
@@ -23,6 +27,7 @@ class TestS3Storage(unittest.TestCase):
     def setUp(self):
         self.bucket_name = "labinventory-test"
         self.object_key = "inventory.json"
+        self.etag = '"inventory-version-1"'
 
         self.client = boto3.client(
             "s3",
@@ -55,50 +60,33 @@ class TestS3Storage(unittest.TestCase):
             }
         ]
 
-    def test_01_load_data_from_s3(self):
-        content = json.dumps(
-            self.sample_data
-        ).encode("utf-8")
+    def stub_get(self, data, etag=None):
+        """Menyiapkan simulasi pembacaan objek S3."""
+
+        content = json.dumps(data).encode("utf-8")
 
         body = StreamingBody(
             io.BytesIO(content),
             len(content),
         )
 
+        response = {"Body": body}
+
+        if etag is not None:
+            response["ETag"] = etag
+
         self.stubber.add_response(
             "get_object",
-            {"Body": body},
+            response,
             {
                 "Bucket": self.bucket_name,
                 "Key": self.object_key,
             },
         )
 
-        result = self.storage.load()
+    def stub_missing_object(self):
+        """Menyiapkan simulasi objek yang belum tersedia."""
 
-        self.assertEqual(result, self.sample_data)
-
-    def test_02_save_data_to_s3(self):
-        content = json.dumps(
-            self.sample_data,
-            indent=4,
-            ensure_ascii=False,
-        ).encode("utf-8")
-
-        self.stubber.add_response(
-            "put_object",
-            {},
-            {
-                "Bucket": self.bucket_name,
-                "Key": self.object_key,
-                "Body": content,
-                "ContentType": "application/json",
-            },
-        )
-
-        self.storage.save(self.sample_data)
-
-    def test_03_missing_s3_object(self):
         self.stubber.add_client_error(
             "get_object",
             service_error_code="NoSuchKey",
@@ -108,6 +96,53 @@ class TestS3Storage(unittest.TestCase):
                 "Key": self.object_key,
             },
         )
+
+    def put_parameters(self, data, **conditions):
+        """Membentuk parameter penulisan yang diharapkan."""
+
+        return {
+            "Bucket": self.bucket_name,
+            "Key": self.object_key,
+            "Body": json.dumps(
+                data,
+                indent=4,
+                ensure_ascii=False,
+            ).encode("utf-8"),
+            "ContentType": "application/json",
+            **conditions,
+        }
+
+    def test_01_load_data_from_s3(self):
+        self.stub_get(
+            self.sample_data,
+            self.etag,
+        )
+
+        result = self.storage.load()
+
+        self.assertEqual(result, self.sample_data)
+
+    def test_02_save_data_to_s3(self):
+        self.stub_get(
+            [],
+            self.etag,
+        )
+
+        self.stubber.add_response(
+            "put_object",
+            {},
+            self.put_parameters(
+                self.sample_data,
+                IfMatch=self.etag,
+            ),
+        )
+
+        self.assertEqual(self.storage.load(), [])
+
+        self.storage.save(self.sample_data)
+
+    def test_03_missing_s3_object(self):
+        self.stub_missing_object()
 
         self.assertEqual(self.storage.load(), [])
 
@@ -135,7 +170,10 @@ class TestS3Storage(unittest.TestCase):
 
         self.stubber.add_response(
             "get_object",
-            {"Body": body},
+            {
+                "Body": body,
+                "ETag": self.etag,
+            },
             {
                 "Bucket": self.bucket_name,
                 "Key": self.object_key,
@@ -144,6 +182,201 @@ class TestS3Storage(unittest.TestCase):
 
         with self.assertRaises(StorageError):
             self.storage.load()
+
+    # Pengujian tambahan S3 Storage Week 14
+
+    def test_16_missing_etag(self):
+        self.stub_get(self.sample_data)
+
+        with self.assertRaisesRegex(
+            StorageError, "ETag"
+        ):
+            self.storage.load()
+
+    def test_17_save_without_load(self):
+        with self.assertRaisesRegex(
+            StorageError, "dibaca sebelum disimpan"
+        ):
+            self.storage.save(self.sample_data)
+
+    def test_18_create_missing_object(self):
+        self.stub_missing_object()
+
+        self.stubber.add_response(
+            "put_object",
+            {},
+            self.put_parameters(
+                self.sample_data,
+                IfNoneMatch="*",
+            ),
+        )
+
+        self.assertEqual(self.storage.load(), [])
+
+        self.storage.save(self.sample_data)
+
+    def test_19_precondition_failed(self):
+        self.stub_get(
+            [],
+            self.etag,
+        )
+
+        self.stubber.add_client_error(
+            "put_object",
+            service_error_code="PreconditionFailed",
+            http_status_code=412,
+            expected_params=self.put_parameters(
+                self.sample_data,
+                IfMatch=self.etag,
+            ),
+        )
+
+        self.storage.load()
+
+        with self.assertRaises(StorageConflictError):
+            self.storage.save(self.sample_data)
+
+    def test_20_conditional_request_conflict(self):
+        self.stub_get(
+            [],
+            self.etag,
+        )
+
+        self.stubber.add_client_error(
+            "put_object",
+            service_error_code="ConditionalRequestConflict",
+            http_status_code=409,
+            expected_params=self.put_parameters(
+                self.sample_data,
+                IfMatch=self.etag,
+            ),
+        )
+
+        self.storage.load()
+
+        with self.assertRaises(StorageConflictError):
+            self.storage.save(self.sample_data)
+
+    def test_21_recovery_after_conflict(self):
+        new_etag = '"inventory-version-2"'
+
+        concurrent_data = [
+            {
+                "id_barang": "BRG002",
+                "nama_barang": "Raspberry Pi",
+                "kategori": "Komputer Mini",
+                "jumlah": 5,
+                "kondisi": "Baik",
+            }
+        ]
+
+        merged_data = (
+            concurrent_data + self.sample_data
+        )
+
+        self.stub_get(
+            [],
+            self.etag,
+        )
+
+        self.stubber.add_client_error(
+            "put_object",
+            service_error_code="PreconditionFailed",
+            http_status_code=412,
+            expected_params=self.put_parameters(
+                self.sample_data,
+                IfMatch=self.etag,
+            ),
+        )
+
+        self.stub_get(
+            concurrent_data,
+            new_etag,
+        )
+
+        self.stubber.add_response(
+            "put_object",
+            {},
+            self.put_parameters(
+                merged_data,
+                IfMatch=new_etag,
+            ),
+        )
+
+        self.storage.load()
+
+        with self.assertRaises(StorageConflictError):
+            self.storage.save(self.sample_data)
+
+        with self.assertRaises(StorageError):
+            self.storage.save(self.sample_data)
+
+        latest_data = self.storage.load()
+
+        self.assertEqual(
+            latest_data,
+            concurrent_data,
+        )
+
+        self.storage.save(
+            latest_data + self.sample_data
+        )
+
+    def test_22_s3_write_access_denied(self):
+        self.stub_get(
+            [],
+            self.etag,
+        )
+
+        self.stubber.add_client_error(
+            "put_object",
+            service_error_code="AccessDenied",
+            http_status_code=403,
+            expected_params=self.put_parameters(
+                self.sample_data,
+                IfMatch=self.etag,
+            ),
+        )
+
+        self.storage.load()
+
+        with self.assertRaises(StorageError) as error:
+            self.storage.save(self.sample_data)
+
+        self.assertNotIsInstance(
+            error.exception,
+            StorageConflictError,
+        )
+
+    def test_23_invalid_s3_storage_format(self):
+        self.stub_get(
+            {"invalid": "data"},
+            self.etag,
+        )
+
+        with self.assertRaises(StorageError):
+            self.storage.load()
+
+    def test_24_save_requires_new_load(self):
+        self.stub_get(
+            [],
+            self.etag,
+        )
+
+        self.stubber.add_response(
+            "put_object",
+            {},
+            self.put_parameters(
+                self.sample_data,
+                IfMatch=self.etag,
+            ),
+        )
+
+        self.storage.load()
+        self.storage.save(self.sample_data)
+
+        with self.assertRaises(StorageError):
+            self.storage.save(self.sample_data)
 
 
 class TestLambdaHandler(unittest.TestCase):
@@ -354,6 +587,181 @@ class TestLambdaHandler(unittest.TestCase):
                 )
 
         self.assertEqual(status, 500)
+
+    # Pengujian tambahan Lambda Handler Week 14
+
+    def test_25_storage_conflict_response(self):
+        with patch.object(
+            self.storage,
+            "save",
+            side_effect=StorageConflictError(
+                "Simulated storage conflict"
+            ),
+        ):
+            with self.assertLogs(
+                "src.lambda_function",
+                level="WARNING",
+            ) as logs:
+                status, body = self.request(
+                    "POST",
+                    "/barang",
+                    self.sample_barang,
+                )
+
+        self.assertEqual(status, 409)
+
+        self.assertEqual(
+            body["message"],
+            "Data inventaris telah berubah. "
+            "Silakan ulangi permintaan.",
+        )
+
+        self.assertTrue(
+            any(
+                "Response: 409 Conflict" in entry
+                for entry in logs.output
+            )
+        )
+
+        self.assertEqual(self.storage.load(), [])
+
+    def test_26_lambda_recovery_after_conflict(self):
+        with patch.object(
+            self.storage,
+            "save",
+            side_effect=StorageConflictError(
+                "Simulated storage conflict"
+            ),
+        ):
+            status, _ = self.request(
+                "POST",
+                "/barang",
+                self.sample_barang,
+            )
+
+        self.assertEqual(status, 409)
+        self.assertEqual(self.storage.load(), [])
+
+        status, body = self.request(
+            "POST",
+            "/barang",
+            self.sample_barang,
+        )
+
+        self.assertEqual(status, 201)
+
+        created_barang = body["data"]
+
+        status, body = self.request(
+            "GET",
+            "/barang",
+        )
+
+        self.assertEqual(status, 200)
+        self.assertEqual(body["total"], 1)
+
+        self.assertEqual(
+            body["data"],
+            [created_barang],
+        )
+
+    def test_27_success_response_logging(self):
+        with self.assertLogs(
+            "src.lambda_function",
+            level="INFO",
+        ) as logs:
+            status, _ = self.request(
+                "GET",
+                "/barang",
+            )
+
+        self.assertEqual(status, 200)
+
+        self.assertIn(
+            "INFO:src.lambda_function:Response: 200 OK",
+            logs.output,
+        )
+
+    def test_28_client_error_logging(self):
+        with self.assertLogs(
+            "src.lambda_function",
+            level="WARNING",
+        ) as logs:
+            status, _ = self.request(
+                "GET",
+                "/unknown",
+            )
+
+        self.assertEqual(status, 404)
+
+        self.assertIn(
+            "WARNING:src.lambda_function:Response: 404 Not Found",
+            logs.output,
+        )
+
+    def test_29_server_error_logging(self):
+        with patch.object(
+            self.storage,
+            "load",
+            side_effect=StorageError(
+                "Simulated internal storage error"
+            ),
+        ):
+            with self.assertLogs(
+                "src.lambda_function",
+                level="ERROR",
+            ) as logs:
+                status, body = self.request(
+                    "GET",
+                    "/barang",
+                )
+
+        self.assertEqual(status, 500)
+
+        self.assertEqual(
+            body["message"],
+            "Terjadi kesalahan penyimpanan.",
+        )
+
+        self.assertNotIn(
+            "Simulated internal storage error",
+            json.dumps(body),
+        )
+
+        self.assertIn(
+            "ERROR:src.lambda_function:Response: 500 Internal Server Error",
+            logs.output,
+        )
+
+    def test_30_corrupted_storage_response(self):
+        corrupted_barang = {
+            "id_barang": "BRG001",
+            **self.sample_barang,
+            "jumlah": -5,
+        }
+
+        self.storage.save([corrupted_barang])
+
+        with self.assertLogs(
+            "src.lambda_function",
+            level="ERROR",
+        ):
+            status, body = self.request(
+                "GET",
+                "/barang",
+            )
+
+        self.assertEqual(status, 500)
+
+        self.assertEqual(
+            body["message"],
+            "Terjadi kesalahan penyimpanan.",
+        )
+
+        self.assertEqual(
+            self.storage.load(),
+            [corrupted_barang],
+        )
 
 
 if __name__ == "__main__":

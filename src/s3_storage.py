@@ -3,7 +3,10 @@
 
 import json
 
-from src.storage import StorageError
+from src.storage import (
+    StorageError,
+    StorageConflictError,
+)
 
 
 class S3Storage:
@@ -23,6 +26,10 @@ class S3Storage:
         self.bucket_name = bucket_name
         self.object_key = object_key
 
+        self._etag = None
+        self._object_exists = False
+        self._loaded = False
+
         if s3_client is None:
             import boto3
 
@@ -31,12 +38,16 @@ class S3Storage:
         self.s3_client = s3_client
 
     def load(self):
-        """Membaca data inventaris dari Amazon S3."""
+        """Membaca data inventaris dan versi objek dari Amazon S3."""
 
         from botocore.exceptions import (
             ClientError,
             BotoCoreError,
         )
+
+        self._etag = None
+        self._object_exists = False
+        self._loaded = False
 
         try:
             response = self.s3_client.get_object(
@@ -52,6 +63,17 @@ class S3Storage:
                     "Format penyimpanan harus berupa list."
                 )
 
+            etag = response.get("ETag")
+
+            if not etag:
+                raise StorageError(
+                    "ETag objek Amazon S3 tidak tersedia."
+                )
+
+            self._etag = etag
+            self._object_exists = True
+            self._loaded = True
+
             return data
 
         except ClientError as error:
@@ -60,6 +82,10 @@ class S3Storage:
             ).get("Code", "")
 
             if error_code == "NoSuchKey":
+                self._etag = None
+                self._object_exists = False
+                self._loaded = True
+
                 return []
 
             raise StorageError(
@@ -77,7 +103,7 @@ class S3Storage:
             ) from error
 
     def save(self, data):
-        """Menyimpan data inventaris ke Amazon S3."""
+        """Menyimpan data dengan perlindungan conditional writes."""
 
         from botocore.exceptions import (
             ClientError,
@@ -89,6 +115,11 @@ class S3Storage:
                 "Data yang disimpan harus berupa list."
             )
 
+        if not self._loaded:
+            raise StorageError(
+                "Data inventaris harus dibaca sebelum disimpan."
+            )
+
         try:
             content = json.dumps(
                 data,
@@ -96,19 +127,58 @@ class S3Storage:
                 ensure_ascii=False,
             ).encode("utf-8")
 
-            self.s3_client.put_object(
-                Bucket=self.bucket_name,
-                Key=self.object_key,
-                Body=content,
-                ContentType="application/json",
-            )
+            parameters = {
+                "Bucket": self.bucket_name,
+                "Key": self.object_key,
+                "Body": content,
+                "ContentType": "application/json",
+            }
 
-        except (ClientError, BotoCoreError) as error:
+            if self._object_exists:
+                parameters["IfMatch"] = self._etag
+            else:
+                parameters["IfNoneMatch"] = "*"
+
+            self.s3_client.put_object(**parameters)
+
+        except ClientError as error:
+            error_code = error.response.get(
+                "Error", {}
+            ).get("Code", "")
+
+            status_code = error.response.get(
+                "ResponseMetadata", {}
+            ).get("HTTPStatusCode")
+
+            if (
+                error_code in (
+                    "PreconditionFailed",
+                    "ConditionalRequestConflict",
+                    "412",
+                    "409",
+                )
+                or status_code in (409, 412)
+            ):
+                raise StorageConflictError(
+                    "Konflik penyimpanan: data inventaris "
+                    "telah berubah. Silakan ulangi permintaan."
+                ) from error
+
             raise StorageError(
                 "Gagal menyimpan data ke Amazon S3."
+            ) from error
+
+        except BotoCoreError as error:
+            raise StorageError(
+                "Gagal terhubung dengan Amazon S3."
             ) from error
 
         except (TypeError, ValueError) as error:
             raise StorageError(
                 "Data inventaris tidak dapat dikonversi ke JSON."
             ) from error
+
+        finally:
+            self._etag = None
+            self._object_exists = False
+            self._loaded = False

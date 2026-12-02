@@ -1,978 +1,243 @@
+# LabInventory — Testing Plan and Results
 
-# Testing Plan — LabInventory
+Week 14 | Track C — Serverless
 
-## 1. Testing Objective
+Pengujian AWS aktual dilakukan pada 2 Desember 2026, region us-east-1, dengan source branch `feature/week14-final` (commit CloudShell `2af69ee`). Sesi sandbox telah diakhiri. Prosedur berikut dapat digunakan untuk replikasi pada sesi aktif, bukan bukti endpoint masih tersedia.
 
-Pengujian dilakukan untuk memastikan bahwa sistem
-LabInventory dapat menjalankan operasi CRUD,
-memvalidasi data masukan, menangani kesalahan,
-dan mengakses layanan penyimpanan cloud.
+## 1. Scope and historical baseline
 
-Pengujian juga bertujuan untuk memverifikasi
-konektivitas HTTPS, konfigurasi keamanan dasar,
-persistensi data, dan pencatatan log aplikasi.
+Pengujian mencakup CRUD, validasi input, penyimpanan S3, autentikasi HTTP, persistensi, recovery, dan observability. Week 12 menghasilkan 35/35 automated tests, 9/9 direct Lambda Test Events, dan signed GET HTTP 200. POST, PUT, DELETE Week 12 bukan pengujian HTTP langsung. Detail historis tersedia pada riwayat Git dan [Evidence Index](../evidence/README.md).
 
-Pengujian dilaksanakan pada lingkungan lokal dan
-AWS Academy Cloud Foundations Sandbox Lingkungan Hidup.
+## 2. Automated tests and package validation
 
-## 2. Testing Scope
+### 2.1 Regression Testing
 
-Ruang lingkup pengujian meliputi:
-
-- Logika bisnis pengelolaan inventaris.
-- Validasi atribut barang.
-- Pembuatan ID barang secara otomatis.
-- Penyimpanan data lokal.
-- Simulasi integrasi Amazon S3.
-- Pemrosesan request oleh Lambda handler.
-- Konektivitas AWS Lambda dengan Amazon S3.
-- Operasi CRUD pada lingkungan AWS.
-- Persistensi data.
-- Penanganan kesalahan.
-- Konektivitas HTTPS melalui Lambda Function URL.
-- Konfigurasi keamanan dasar Amazon S3.
-- Konfigurasi IAM execution role.
-- Pencatatan log aplikasi melalui CloudWatch.
-
-Pengujian performa skala besar, concurrent write,
-antarmuka pengguna, dan autentikasi pengguna aplikasi
-tidak termasuk dalam ruang lingkup prototipe.
-
-## 3. Testing Environment
-
-### 3.1 Local Environment
-
-| Komponen | Konfigurasi |
-|---|---|
-| Operating System | Windows |
-| Development Tool | Visual Studio Code |
-| Programming Language | Python 3.11.8 |
-| Testing Framework | unittest |
-| AWS SDK | boto3 |
-| Local Storage | JSON File |
-| AWS Simulation | Mock dan Botocore Stubber |
-| Version Control | Git dan GitHub |
-| Virtual Environment | .venv |
-
-### 3.2 Cloud Environment
-
-| Komponen | Konfigurasi Aktual |
-|---|---|
-| Environment | AWS Academy Cloud Foundations Sandbox Lingkungan Hidup |
-| Region | US East (N. Virginia) |
-| Region Code | us-east-1 |
-| Compute | AWS Lambda |
-| Function Name | labinventory-crud |
-| Runtime | Python 3.11 |
-| Memory | 128 MB |
-| Timeout | 15 seconds |
-| Storage | Amazon S3 |
-| Bucket Name | labinventory-534903-20261125 |
-| Object Key | inventory.json |
-| Access Control | AWS IAM |
-| Execution Role | LabRole |
-| HTTP Interface | Lambda Function URL |
-| HTTP Authentication | AWS_IAM |
-| Monitoring | Amazon CloudWatch |
-| Testing Interface | Lambda Console dan AWS CloudShell |
-
-## 4. Local Automated Testing
-
-### 4.1 Inventory Unit Testing
-
-File pengujian:
-
-tests/test_inventory.py
-
-Pengujian mencakup:
-
-- Penambahan data barang.
-- Pembacaan data inventaris.
-- Pembaruan data barang.
-- Penghapusan data barang.
-- Inventaris kosong.
-- Validasi atribut wajib.
-- Validasi nama barang.
-- Validasi jumlah barang.
-- Validasi kondisi barang.
-- Penanganan ID yang tidak ditemukan.
-- Keunikan ID barang.
-- Persistensi data.
-- Validasi sample data.
-- Penanganan format penyimpanan tidak valid.
-
-Perintah pengujian:
-
-```bash
-python -m unittest tests.test_inventory -v
-```
-
-Hasil pengujian:
-
-- Total tests: 20.
-- Passed: 20.
-- Failed: 0.
-- Status: PASS.
-
-### 4.2 AWS Integration Simulation
-
-File pengujian:
-
-tests/test_aws_integration.py
-
-Pengujian mencakup:
-
-- Simulasi pembacaan objek Amazon S3.
-- Simulasi penyimpanan objek Amazon S3.
-- Penanganan objek yang tidak ditemukan.
-- Penanganan AccessDenied.
-- Penanganan JSON yang tidak valid.
-- Pemrosesan operasi CRUD oleh Lambda handler.
-- Validasi request.
-- Penanganan endpoint yang tidak ditemukan.
-- Penanganan HTTP method yang tidak didukung.
-- Pemrosesan event HTTP versi 2.
-- Penanganan kesalahan penyimpanan.
-
-Pengujian menggunakan Mock dan Botocore Stubber
-untuk mensimulasikan interaksi dengan layanan AWS
-tanpa menggunakan resource cloud aktual.
-
-Perintah pengujian:
-
-```bash
-python -m unittest tests.test_aws_integration -v
-```
-
-Hasil pengujian:
-
-- Total tests: 15.
-- Passed: 15.
-- Failed: 0.
-- Status: PASS.
-
-### 4.3 Combined Testing
-
-Seluruh pengujian otomatis dijalankan menggunakan:
+| Test Suite | File | Total | Passed | Failed |
+|---|---|---:|---:|---:|
+| Inventory and Storage | tests/test_inventory.py | 30 | 30 | 0 |
+| Simulated AWS Integration | tests/test_aws_integration.py | 30 | 30 | 0 |
+| HTTP API Script | tests/test_api_script.py | 18 | 18 | 0 |
+| Total | | 78 | 78 | 0 |
 
 ```bash
 python -m unittest discover -s tests -v
+python -m pip check
 ```
 
-### 4.4 Local Testing Results
+Status: PASS (78/78). Pengujian lokal tidak menggunakan resource AWS aktual.
 
-| Test Suite | Total | Passed | Failed | Result |
-|---|---:|---:|---:|---|
-| Inventory Unit Testing | 20 | 20 | 0 | PASS |
-| AWS Integration Simulation | 15 | 15 | 0 | PASS |
-| Total | 35 | 35 | 0 | PASS |
+Cakupan tambahan: validasi ID dan atribut data tersimpan, penolakan data rusak tanpa menimpa penyimpanan, pemulihan setelah data diperbaiki, S3 ETag, IfMatch, IfNoneMatch, konflik 409/412 dari S3 yang dipetakan menjadi HTTP 409, pemulihan setelah konflik, logging status response, dan signing request HTTP termasuk SHA-256 payload.
 
-Success rate: 100%.
+### 2.2 Deployment Package Validation
 
-Seluruh pengujian otomatis lokal berhasil dijalankan.
-
-Simulasi integrasi AWS merupakan pengujian terhadap
-perilaku aplikasi dan adapter penyimpanan secara lokal,
-bukan pengujian terhadap infrastruktur AWS aktual.
-
-Pengujian cloud dilakukan secara terpisah setelah
-provisioning selesai.
-
-## 5. Cloud Testing Prerequisites
-
-Sebelum pengujian cloud dilakukan, konfigurasi berikut
-telah disiapkan:
-
-- Sesi AWS Academy Sandbox aktif.
-- Bucket Amazon S3 tersedia.
-- S3 Block Public Access aktif.
-- Objek inventory.json telah diinisialisasi.
-- Lambda function telah dibuat.
-- Deployment package telah diunggah.
-- Lambda handler telah dikonfigurasi.
-- Environment variables telah dikonfigurasi.
-- Execution role LabRole telah digunakan.
-
-Pengujian awal menggunakan inventory.json dengan
-isi berupa array JSON kosong:
-
-```json
-[]
-```
-
-Data yang digunakan merupakan data contoh untuk
-kebutuhan pengujian, bukan data inventaris
-laboratorium aktual.
-
-## 6. Cloud Functional Test Cases
-
-| ID | Test Scenario | Expected Status | Actual Status | Result |
-|---|---|---:|---:|---|
-| CT-01 | Initial inventory connectivity | 200 | 200 | PASS |
-| CT-02 | Create barang | 201 | 201 | PASS |
-| CT-03 | Read barang | 200 | 200 | PASS |
-| CT-04 | Update barang | 200 | 200 | PASS |
-| CT-05 | Verify updated data | 200 | 200 | PASS |
-| CT-06 | Delete barang | 200 | 200 | PASS |
-| CT-07 | Read after delete | 200 | 200 | PASS |
-| CT-08 | Invalid quantity | 400 | 400 | PASS |
-| CT-09 | Delete barang not found | 404 | 404 | PASS |
-
-Seluruh sembilan skenario dijalankan melalui AWS
-Lambda Console menggunakan Lambda Test Event.
-
-Status code pada tabel merupakan status aplikasi
-yang dikembalikan oleh Lambda handler.
-
-Status tersebut berbeda dari status HTTP aktual
-yang diperoleh melalui Lambda Function URL.
-
-## 7. Cloud Testing Procedure and Results
-
-Contoh event pada bagian ini dapat digunakan untuk
-mereplikasi skenario pengujian yang telah dilakukan.
-
-### CT-01 — Initial Connectivity Test
-
-Tujuan:
-
-Memastikan Lambda dapat membaca objek inventory.json
-pada Amazon S3.
-
-Test event:
-
-```json
-{
-    "httpMethod": "GET",
-    "path": "/barang"
-}
-```
-
-Expected result:
-
-- Status code 200.
-- Response dalam format JSON.
-- Total barang bernilai 0.
-- Data inventaris berupa array kosong.
-
-Actual result:
-
-- Status code: 200.
-- Total: 0.
-- Data: [].
-
-Result: PASS.
-
-Evidence:
-
-aws_test_get_initial_inventory.png
-
-### CT-02 — Create Barang
-
-Tujuan:
-
-Memastikan sistem dapat menambahkan barang baru,
-membuat ID secara otomatis, dan menyimpan data
-pada Amazon S3.
-
-Test event:
-
-```json
-{
-    "httpMethod": "POST",
-    "path": "/barang",
-    "body": "{\"nama_barang\":\"Arduino Uno\",\"kategori\":\"Mikrokontroler\",\"jumlah\":15,\"kondisi\":\"Baik\"}"
-}
-```
-
-Expected result:
-
-- Status code 201.
-- ID barang dibuat secara otomatis.
-- Data barang berhasil disimpan.
-
-Actual result:
-
-- Status code: 201.
-- Message: Barang berhasil ditambahkan.
-- ID barang: BRG-DAC9867BF6AC.
-- Nama barang: Arduino Uno.
-- Kategori: Mikrokontroler.
-- Jumlah: 15.
-- Kondisi: Baik.
-
-Result: PASS.
-
-Evidence:
-
-aws_test_post_create_barang.png
-
-### CT-03 — Read Barang
-
-Tujuan:
-
-Memastikan barang yang telah ditambahkan dapat
-dibaca kembali dari penyimpanan.
-
-Test event:
-
-```json
-{
-    "httpMethod": "GET",
-    "path": "/barang"
-}
-```
-
-Expected result:
-
-- Status code 200.
-- Data Arduino Uno muncul dalam daftar.
-- Jumlah barang sesuai dengan data sebelumnya.
-
-Actual result:
-
-- Status code: 200.
-- Total: 1.
-- ID barang: BRG-DAC9867BF6AC.
-- Nama barang: Arduino Uno.
-- Jumlah: 15.
-- Kondisi: Baik.
-
-Result: PASS.
-
-Evidence:
-
-aws_test_get_read_barang.png
-
-### CT-04 — Update Barang
-
-Tujuan:
-
-Memastikan atribut barang dapat diperbarui tanpa
-mengubah identitas unik barang.
-
-Test event:
-
-```json
-{
-    "httpMethod": "PUT",
-    "path": "/barang/BRG-DAC9867BF6AC",
-    "body": "{\"nama_barang\":\"Arduino Uno\",\"kategori\":\"Mikrokontroler\",\"jumlah\":12,\"kondisi\":\"Rusak Ringan\"}"
-}
-```
-
-Expected result:
-
-- Status code 200.
-- Jumlah barang berubah dari 15 menjadi 12.
-- Kondisi berubah dari Baik menjadi Rusak Ringan.
-- ID barang tetap sama.
-
-Actual result:
-
-- Status code: 200.
-- ID barang: BRG-DAC9867BF6AC.
-- Nama barang: Arduino Uno.
-- Kategori: Mikrokontroler.
-- Jumlah: 12.
-- Kondisi: Rusak Ringan.
-
-Result: PASS.
-
-Evidence:
-
-aws_test_put_update_barang.png
-
-Apabila pengujian dilakukan kembali, ID pada path
-harus diganti dengan ID yang dihasilkan oleh
-operasi Create terbaru.
-
-### CT-05 — Verify Updated Data
-
-Tujuan:
-
-Memastikan perubahan data hasil operasi Update
-dapat dibaca kembali melalui Lambda.
-
-Test event:
-
-```json
-{
-    "httpMethod": "GET",
-    "path": "/barang"
-}
-```
-
-Expected result:
-
-- Status code 200.
-- Total data bernilai 1.
-- Jumlah barang bernilai 12.
-- Kondisi barang bernilai Rusak Ringan.
-- ID barang tidak berubah.
-
-Actual result:
-
-- Status code: 200.
-- Total: 1.
-- ID barang: BRG-DAC9867BF6AC.
-- Jumlah: 12.
-- Kondisi: Rusak Ringan.
-
-Result: PASS.
-
-Evidence:
-
-aws_test_get_verify_update.png
-
-Pengujian ini menunjukkan bahwa perubahan data
-dapat dibaca kembali pada invocation berikutnya.
-
-### CT-06 — Delete Barang
-
-Tujuan:
-
-Memastikan barang dapat dihapus berdasarkan ID.
-
-Test event:
-
-```json
-{
-    "httpMethod": "DELETE",
-    "path": "/barang/BRG-DAC9867BF6AC"
-}
-```
-
-Expected result:
-
-- Status code 200.
-- Barang berhasil dihapus dari daftar inventaris.
-- Response memuat data barang yang dihapus.
-
-Actual result:
-
-- Status code: 200.
-- ID barang yang dihapus: BRG-DAC9867BF6AC.
-- Operasi penghapusan berhasil.
-
-Result: PASS.
-
-Evidence:
-
-aws_test_delete_barang.png
-
-### CT-07 — Read After Delete
-
-Tujuan:
-
-Memastikan barang yang telah dihapus tidak muncul
-kembali pada daftar inventaris.
-
-Test event:
-
-```json
-{
-    "httpMethod": "GET",
-    "path": "/barang"
-}
-```
-
-Expected result:
-
-- Status code 200.
-- Barang yang dihapus tidak muncul kembali.
-- Total data bernilai 0.
-- Data inventaris berupa array kosong.
-
-Actual result:
-
-- Status code: 200.
-- Total: 0.
-- Data: [].
-
-Result: PASS.
-
-Evidence:
-
-aws_test_get_final_verification.png
-
-### CT-08 — Invalid Quantity
-
-Tujuan:
-
-Memastikan sistem menolak data barang dengan
-jumlah negatif.
-
-Contoh test event untuk mereplikasi pengujian:
-
-```json
-{
-    "httpMethod": "POST",
-    "path": "/barang",
-    "body": "{\"nama_barang\":\"Multimeter\",\"kategori\":\"Alat Ukur\",\"jumlah\":-5,\"kondisi\":\"Baik\"}"
-}
-```
-
-Expected result:
-
-- Status code 400.
-- Sistem menolak jumlah negatif.
-- Data tidak ditambahkan ke inventaris.
-
-Actual result:
-
-- Status code: 400.
-- Message: Jumlah barang tidak boleh negatif.
-
-Result: PASS.
-
-Evidence:
-
-aws_test_post_invalid_jumlah.png
-
-Status 400 merupakan response yang diharapkan
-pada pengujian validasi input.
-
-### CT-09 — Delete Barang Not Found
-
-Tujuan:
-
-Memastikan sistem menangani permintaan penghapusan
-terhadap ID barang yang tidak tersedia.
-
-Test event:
-
-```json
-{
-    "httpMethod": "DELETE",
-    "path": "/barang/BRG-NOTFOUND"
-}
-```
-
-Expected result:
-
-- Status code 404.
-- Sistem memberikan informasi bahwa barang
-  tidak ditemukan.
-- Data inventaris tidak berubah.
-
-Actual result:
-
-- Status code: 404.
-- Message: Barang dengan ID BRG-NOTFOUND tidak ditemukan.
-
-Result: PASS.
-
-Evidence:
-
-aws_test_delete_not_found.png
-
-Status 404 merupakan response yang diharapkan
-pada skenario barang tidak ditemukan.
-
-## 8. Infrastructure and Connectivity Verification
-
-### IV-01 — Final S3 Storage Verification
-
-Tujuan:
-
-Memastikan isi akhir objek inventory.json sesuai
-dengan hasil rangkaian pengujian CRUD.
-
-Prosedur:
-
-1. Membuka layanan Amazon S3.
-2. Membuka bucket labinventory-534903-20261125.
-3. Memilih objek inventory.json.
-4. Membuka isi objek.
-5. Memeriksa data inventaris akhir.
-
-Expected result:
-
-```json
-[]
-```
-
-Actual result:
-
-```json
-[]
-```
-
-Objek inventory.json tetap tersedia dengan ukuran
-2 bytes dan berisi array JSON kosong.
-
-Result: PASS.
-
-Evidence:
-
-aws_s3_final_inventory.png
-
-### IV-02 — CloudWatch Log Verification
-
-Tujuan:
-
-Memastikan Lambda dapat menghasilkan log eksekusi
-melalui Amazon CloudWatch.
-
-Log group:
-
-/aws/lambda/labinventory-crud
-
-Prosedur:
-
-1. Membuka layanan Amazon CloudWatch.
-2. Membuka log group Lambda.
-3. Memilih log stream yang tersedia.
-4. Memeriksa informasi request dan eksekusi.
-
-Actual result:
-
-- Log group tersedia.
-- Log stream tersedia.
-- Informasi START, END, dan REPORT tersedia.
-- Informasi request aplikasi tersedia.
-- Informasi durasi dan penggunaan memori tersedia.
-
-Result: PASS.
-
-Evidence:
-
-- aws_cloudwatch_log_group.png
-- aws_cloudwatch_log_events.png
-
-### IV-03 — HTTP Interface Configuration
-
-Tujuan:
-
-Memastikan aplikasi memiliki antarmuka HTTPS
-dengan mekanisme autentikasi yang sesuai.
-
-Actual configuration:
-
-| Parameter | Value |
+| Pemeriksaan | Hasil |
 |---|---|
-| Interface | Lambda Function URL |
-| Authentication | AWS_IAM |
-| Invoke Mode | BUFFERED |
-| Protocol | HTTPS |
-| CORS | Not enabled |
+| Package | labinventory-week14-deployment.zip |
+| Boto3 / Botocore | 1.44.11 / 1.44.16 |
+| Regression testing dengan SDK package | 78/78 PASS |
+| ZIP integrity dan required files | PASS |
+| Source consistency | PASS |
+| CA certificate dan forbidden filename check | PASS |
+| Lambda package size limits | PASS |
+| Isolated handler import | PASS |
 
-Result: PASS.
+Validasi import tidak membuktikan bahwa handler telah berjalan pada AWS. Pemeriksaan nama file bukan audit rahasia yang menyeluruh.
 
-Evidence:
+## 3. Prerequisites
 
-aws_lambda_function_url.png
+- Ikuti [Deployment Plan](deployment-plan.md) untuk provisioning dan upload `labinventory-week14-deployment.zip`.
+- Region aktual `us-east-1`, Lambda `labinventory-crud`, Python 3.11, x86_64, handler `src.lambda_function.lambda_handler`, memory 128 MB, timeout 15 detik.
+- Execution role LabRole; Function URL AWS_IAM, BUFFERED.
+- Bucket aktual `labinventory-534903-20261125`, object `inventory.json`. Gunakan nama aktual jika berbeda.
+- Pastikan Block All Public Access aktif dan SSE-S3 tersedia. Jangan menimpa objek yang sudah berisi data. Inisialisasi `[]` hanya jika objek belum tersedia dan bucket memang milik project.
+- Pastikan BUCKET_NAME dan OBJECT_KEY benar. Tunggu status update Lambda Successful.
+- Pastikan akun penguji memiliki izin invoke Function URL dan invoke function sesuai kebijakan AWS yang berlaku. Jangan mengganti autentikasi menjadi NONE untuk mengatasi masalah izin.
+- Gunakan source code yang sesuai dengan package deployment.
 
-### IV-04 — Authenticated HTTP Connectivity
+## 4. Initial connectivity
 
-Tujuan:
-
-Memastikan client yang memiliki autentikasi dan
-otorisasi AWS dapat mengakses aplikasi melalui
-endpoint HTTPS aktual.
-
-Testing environment:
-
-- AWS CloudShell.
-- Python.
-- boto3.
-- Botocore SigV4Auth.
-- AWS session credentials.
-
-Request:
-
-- Method: GET.
-- Path: /barang.
-- Authentication: AWS Signature Version 4.
-
-Expected result:
-
-- HTTP Status 200.
-- Response dalam format JSON.
-- Data inventaris sesuai dengan penyimpanan.
-
-Actual result:
-
-```text
-HTTP Status: 200
-```
-
-Response body:
+Pada Lambda Console, buat Test Event:
 
 ```json
-{
-    "message": "Data inventaris berhasil dibaca.",
-    "total": 0,
-    "data": []
-}
+{"httpMethod":"GET","path":"/barang"}
 ```
 
-Result: PASS.
+Expected: statusCode 200, data berupa array, total sesuai jumlah record. Inventaris kosong hanya diharapkan jika memang belum ada barang. Direct invocation ini bukan pengujian HTTP aktual.
 
-Evidence:
+Actual: direct invocation statusCode 200, total 0, data []. PASS. Signed HTTP GET terpisah juga menghasilkan HTTP 200. Bukti: `w14_22_lambda_initial_test.png`, `w14_23_http_connectivity_test.png`.
 
-aws_http_connectivity_test.png
+## 5. Prepare CloudShell
 
-Pengujian ini merupakan pengujian HTTP aktual,
-berbeda dari direct invocation melalui Lambda Console.
+Buka CloudShell pada region us-east-1. Gunakan credentials sesi bawaan, jangan menyalin access key ke file.
 
-Pengujian HTTP langsung hanya dilakukan pada metode
-GET. Operasi POST, PUT, dan DELETE diuji melalui
-Lambda Test Event.
+```bash
+git clone https://github.com/aurelia-mutiah/labinventory-cloud.git labinventory-week14
+cd labinventory-week14
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
+```
 
-### IV-05 — S3 Public Access Verification
+Jika direktori sudah ada, periksa branch dan perubahan lokal sebelum melakukan pull. Gunakan commit yang sesuai dengan deployment yang diuji. Jika venv atau instalasi dependency terhambat, catat kendala dan periksa SDK yang tersedia; jangan mengubah autentikasi endpoint.
 
-Tujuan:
+Salin Function URL aktual dari Lambda Console, lalu jalankan:
 
-Memastikan bucket tidak dikonfigurasi untuk
-memberikan akses publik.
+```bash
+export FUNCTION_URL='https://YOUR_FUNCTION_URL.lambda-url.us-east-1.on.aws/'
+export AWS_REGION=us-east-1
+```
 
-Expected configuration:
+Ganti placeholder sebelum melanjutkan. Jangan menambahkan path `/barang` pada base URL.
 
-Block All Public Access: On.
+## 6. Automated live HTTP testing
 
-Actual configuration:
+```bash
+set -o pipefail
+python scripts/api_test.py --url "$FUNCTION_URL" --region "$AWS_REGION" | tee week14-http-results.txt
+```
 
-Block All Public Access: On.
+| ID | Scenario | Expected HTTP | Actual | Status |
+|---|---|---:|---|---|
+| HTTP-01 | Initial GET | 200 | 200 | PASS |
+| HTTP-02 | POST create | 201 | 201 | PASS |
+| HTTP-03 | GET verify created | 200 | 200 | PASS |
+| HTTP-04 | PUT update | 200 | 200 | PASS |
+| HTTP-05 | GET verify updated | 200 | 200 | PASS |
+| HTTP-06 | POST negative quantity | 400 | 400 | PASS |
+| HTTP-07 | DELETE nonexistent ID | 404 | 404 | PASS |
+| HTTP-08 | DELETE test record | 200 | 200 | PASS |
+| HTTP-09 | GET verify deletion | 200 | 200 | PASS |
+| HTTP-10 | Unsigned GET | 403 | 403 | PASS |
 
-Result: PASS.
+Actual: 10/10 PASS pada pengujian awal dan 10/10 PASS pada final regression. Bukti: `w14_24_http_api_test_summary.png`, `w14_44_final_http_regression.png`. Perintah dengan tee di atas adalah contoh replikasi; keberadaan file output teks tidak dikonfirmasi. Script menggunakan SigV4 dan melakukan cleanup record pengujian jika ID diketahui. Periksa record sisa jika request gagal atau response hilang; jangan menghapus record lain. Output dapat memuat data inventaris, sehingga hanya gunakan inventaris sintetis.
 
-Evidence:
+Bukti pengujian dicatat dalam Evidence Index.
 
-aws_s3_block_public_access.png
+## 7. Manual HTTP helper
 
-### IV-06 — S3 Encryption Verification
+Jalankan pada CloudShell dari root repository dengan venv aktif. Helper berikut adalah contoh replikasi. Pengujian manual aktual menggunakan APIClient melalui Python di CloudShell; file helper ini sendiri tidak dikonfirmasi pernah dijalankan.
 
-Tujuan:
+```bash
+cat > /tmp/labinventory_manual.py <<'PY'
+import json
+import os
+import sys
+from scripts.api_test import APIClient
 
-Memastikan konfigurasi enkripsi penyimpanan
-Amazon S3 telah diaktifkan.
+client = APIClient(os.environ['FUNCTION_URL'], os.environ.get('AWS_REGION', 'us-east-1'))
+method, path = sys.argv[1:3]
+payload = json.loads(sys.argv[3]) if len(sys.argv) > 3 else None
+status, body = client.request(method, path, payload=payload)
+print('HTTP Status:', status)
+print(json.dumps(body, indent=2, ensure_ascii=False))
+PY
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+python /tmp/labinventory_manual.py GET /barang
+```
 
-Expected configuration:
+Jika interface APIClient berbeda pada branch aktual, periksa `scripts/api_test.py` dan sesuaikan helper sebelum melanjutkan. Jangan mencetak signed headers.
 
-Server-side encryption with Amazon S3 managed
-keys (SSE-S3).
+## 8. Persistence after execution environment replacement
 
-Actual configuration:
+1. Pastikan tidak ada pengujian lain yang berjalan.
+2. Buat record sintetis unik melalui HTTP:
 
-SSE-S3.
+```bash
+python /tmp/labinventory_manual.py POST /barang '{"nama_barang":"Digital Oscilloscope","kategori":"Peralatan Elektronika","jumlah":5,"kondisi":"Baik"}'
+```
 
-Result: PASS.
+3. Catat ID aktual dari response 201. Jalankan GET dan verifikasi ID beserta seluruh atribut. Periksa objek S3 tanpa mengubahnya. Catat log stream invocation sebelum perubahan.
+4. Pada Lambda Console, Configuration > General configuration > Edit, ubah memory dari 128 MB menjadi 256 MB tanpa mengubah konfigurasi penyimpanan. Simpan dan tunggu Last update status Successful. Ini merupakan perubahan konfigurasi yang dimaksudkan untuk mengganti execution environment; bukan tombol restart Lambda.
+5. Jalankan kembali GET melalui helper. Verifikasi ID dan atribut identik. Periksa CloudWatch untuk log stream baru atau bukti cold start/initialization. Jangan menyatakan restart terbukti jika pergantian environment tidak dapat diverifikasi.
+6. Kembalikan memory ke 128 MB tanpa mengubah konfigurasi lain, tunggu update selesai dan verifikasi GET kembali. Pertahankan record untuk skenario recovery berikutnya.
 
-Evidence:
+Expected: HTTP 200 dan record yang sama tetap tersedia pada S3 setelah perubahan konfigurasi. Pengujian ini tidak membuktikan persistensi setelah sandbox atau bucket dihapus.
 
-aws_s3_default_encryption.png
+Bukti: `w14_25_persistence_create_barang.png`, `w14_26_persistence_before_restart.png`, `w14_27_persistence_s3_before_restart.png`, `w14_28_persistence_lambda_configuration_updated.png`, `w14_29_persistence_after_restart.png`, `w14_30_persistence_cloudwatch_verification.png`, `w14_31_persistence_configuration_restored.png`.
 
-### IV-07 — IAM Execution Role Verification
+Actual: POST 201 menghasilkan BRG-FE9FE2EFC83E (Digital Oscilloscope, Peralatan Elektronika, jumlah 5, Baik). GET 200 sebelum dan sesudah perubahan mengembalikan record yang sama. CloudWatch menunjukkan log stream berbeda dan INIT_START setelah perubahan memory ke 256 MB. Memory dikembalikan ke 128 MB dan GET tetap berhasil. Status: PASS.
 
-Tujuan:
+## 9. Failure and recovery
 
-Memastikan Lambda menggunakan execution role
-yang tersedia pada lingkungan sandbox.
+Gunakan record persistensi yang sama agar dapat memeriksa integritas data.
 
-Actual configuration:
+1. Jalankan GET normal; target HTTP 200. Catat BUCKET_NAME asli secara tepat.
+2. Ubah hanya BUCKET_NAME pada environment variables Lambda ke nama bucket uji yang valid secara sintaks tetapi dipastikan tidak tersedia untuk project. Jangan membuat bucket tersebut, jangan menghapus bucket asli, dan jangan mengirim operasi tulis saat konfigurasi salah.
+3. Tunggu update Successful, lalu jalankan:
 
-- Execution role: LabRole.
-- Akses Amazon S3 berhasil digunakan.
-- Pencatatan CloudWatch berhasil digunakan.
+```bash
+python /tmp/labinventory_manual.py GET /barang
+```
 
-Result: PASS.
+4. Expected HTTP 500 dengan pesan generik kesalahan penyimpanan. Periksa CloudWatch untuk storage error dan response 500.
+5. Segera kembalikan BUCKET_NAME asli, termasuk jika hasil berbeda dari expected. Tunggu update Successful.
+6. Jalankan GET kembali. Expected HTTP 200 dan record persistensi masih identik. Periksa CloudWatch dan objek S3 asli.
 
-Evidence:
+| Phase | Expected | Actual | Status |
+|---|---|---|---|
+| Normal | 200 | 200 | PASS |
+| Failure | 500 | 500 | PASS |
+| Recovery | 200, record unchanged | 200, record identik | PASS |
 
-- aws_lambda_s3_permissions.png
-- aws_lambda_cloudwatch_permissions.png
+Actual: BUCKET_NAME sementara diubah menjadi `labinventory-534903-failure-test-invalid`. GET menghasilkan HTTP 500 dengan pesan generik; CloudWatch mencatat NoSuchBucket dan StorageError. Setelah bucket asli dipulihkan, GET 200 dan data S3 tetap sama.
 
-Pengujian ini memverifikasi konfigurasi role dan
-keberhasilan akses layanan yang diperlukan aplikasi.
+Bukti: `w14_32_failure_baseline_success.png`, `w14_33_failure_invalid_bucket_configuration.png`, `w14_34_failure_http_500.png`, `w14_35_failure_cloudwatch_logs.png`, `w14_36_recovery_http_200.png`, `w14_37_recovery_s3_data.png`.
 
-Pengujian tidak mencakup audit seluruh kebijakan IAM
-atau pembuktian penerapan least privilege secara penuh.
+## 10. Security verification
 
-## 9. Testing Evidence
+- Lambda Function URL: AWS_IAM, HTTPS, BUFFERED; periksa konfigurasi akses.
+- Unsigned request: HTTP 403, sebagaimana diuji pada HTTP-10.
+- S3: Block All Public Access aktif, SSE-S3, tidak ada konfigurasi publik yang tidak diperlukan.
+- Lambda: LabRole digunakan, akses S3 dan CloudWatch berfungsi. Role sandbox bukan bukti least privilege penuh.
+- Tidak ada custom VPC atau security group yang dikelola project; jangan membuat security group hanya untuk bukti.
+- Periksa repository dan riwayat commit terhadap pola credentials; pemeriksaan pola tidak menjamin semua rahasia terdeteksi.
 
-Screenshot pengujian disimpan pada folder:
+Actual: AWS_IAM dan BUFFERED terverifikasi, unsigned GET 403, keempat pengaturan Block Public Access bernilai true, SSE-S3 (AES256), LabRole digunakan dan akses S3 serta logs berhasil. Audit credentials repository merupakan pemeriksaan terpisah; hasil pengujian AWS tidak membuktikan ketiadaan secrets dalam Git.
 
-evidence/raw/
+Bukti: `w14_38_security_s3_public_access.png`, `w14_39_security_s3_encryption.png`, `w14_40_security_function_url.png`, `w14_41_security_iam_role.png`, `w14_24_http_api_test_summary.png`. Sensor informasi sensitif.
 
-### 9.1 Local Testing Evidence
+## 11. CloudWatch verification
 
-| File | Description |
+Buka CloudWatch > Logs > Log groups > `/aws/lambda/labinventory-crud`. Pilih stream yang relevan dan cocokkan waktu/request ID dengan pengujian. Cari request method/path, response 200/201, warning 400/404, error 500, dan START/END/REPORT. HTTP 403 yang ditolak sebelum invocation tidak harus muncul pada log aplikasi. HTTP 409 telah diuji dengan simulasi lokal; jangan mengklaim konflik aktual tanpa pengujian aktual.
+
+Actual: log group tersedia, request GET dan response 200 tercatat, log stream baru dan INIT_START teramati, serta error 500 dan response 200 setelah pemulihan terverifikasi.
+
+Bukti: `w14_42_cloudwatch_log_group.png`, `w14_43_cloudwatch_recovery_logs.png`, `w14_30_persistence_cloudwatch_verification.png`, `w14_35_failure_cloudwatch_logs.png`.
+
+## 12. Test data cleanup
+
+Setelah persistence dan recovery selesai, hapus hanya ID record pengujian yang dibuat sendiri:
+
+```bash
+python /tmp/labinventory_manual.py DELETE /barang/REPLACE_WITH_ACTUAL_ID
+python /tmp/labinventory_manual.py GET /barang
+```
+
+Ganti ID placeholder. Expected 200 dan ID pengujian tidak muncul kembali. Periksa S3; jangan memaksa isi menjadi `[]` jika terdapat record lain. Periksa BUCKET_NAME asli dan pastikan memory kembali ke 128 MB. Bersihkan helper sementara jika dibuat.
+
+Actual: DELETE BRG-FE9FE2EFC83E menghasilkan HTTP 200; GET akhir HTTP 200, total 0, data []; S3 berisi []. Konfigurasi asli terverifikasi. PASS. Bukti: `w14_cleanup_test_record.png`, `w14_final_empty_inventory.png`, `w14_final_api_verification.png`, `w14_final_configuration_verification.png`.
+
+## 13. Summary and limitations
+
+| Verification | Actual result |
 |---|---|
-| 01_local_unit_testing.png | Hasil 20 unit tests |
-| 02_combined_testing.png | Hasil 35 automated tests |
+| Local automated tests | 78/78 PASS |
+| Deployment package validation | PASS |
+| Direct Lambda connectivity | statusCode 200 |
+| Live HTTP API | 10/10 PASS, repeated twice |
+| Persistence | PASS — identical record across execution environments |
+| Failure/recovery | PASS — 200 → 500 → 200 |
+| Security and monitoring | PASS for executed AWS checks |
+| Test data cleanup | PASS — final GET 200, total 0; S3 [] |
+| Final repository secret review | NOT TESTED in this test record |
 
-### 9.2 AWS Functional Testing Evidence
+Conditional writes (ETag, IfMatch, IfNoneMatch) and conflict handling HTTP 409 were tested locally using simulated AWS integration. Normal writes succeeded on AWS; live concurrent conflict testing was not performed. Load testing, performance benchmarking, penetration testing and full least-privilege audit were not performed. LabRole is sandbox-provided and broad. Frontend testing is not applicable. Repeated runs do not increase the number of unique scenarios.
 
-| File | Description |
-|---|---|
-| aws_test_get_initial_inventory.png | Initial connectivity test |
-| aws_test_post_create_barang.png | Create barang |
-| aws_test_get_read_barang.png | Read barang |
-| aws_test_put_update_barang.png | Update barang |
-| aws_test_get_verify_update.png | Verifikasi data setelah update |
-| aws_test_delete_barang.png | Delete barang |
-| aws_test_get_final_verification.png | Verifikasi setelah delete |
-| aws_test_post_invalid_jumlah.png | Validasi jumlah negatif |
-| aws_test_delete_not_found.png | Penanganan ID tidak ditemukan |
+PASS means actual results match expected results; FAIL means mismatch; NOT TESTED means not executed; BLOCKED means execution prevented; NOT APPLICABLE means outside scope. Expected negative responses such as 400, 403, 404 and controlled 500 are successful tests when the expected behavior is observed.
 
-### 9.3 Infrastructure Verification Evidence
+## 14. Evidence and resource lifecycle
 
-| File | Description |
-|---|---|
-| aws_s3_final_inventory.png | Isi akhir inventory.json |
-| aws_cloudwatch_log_group.png | CloudWatch log group |
-| aws_cloudwatch_log_events.png | Log eksekusi Lambda |
-| aws_lambda_function_url.png | Konfigurasi Function URL |
-| aws_http_connectivity_test.png | Hasil pengujian HTTPS |
-| aws_s3_block_public_access.png | Konfigurasi Block Public Access |
-| aws_s3_default_encryption.png | Konfigurasi SSE-S3 |
-| aws_lambda_s3_permissions.png | Informasi izin akses S3 |
-| aws_lambda_cloudwatch_permissions.png | Informasi izin CloudWatch |
+See [Evidence Index](../evidence/README.md) for screenshot filenames and [Deployment Plan](deployment-plan.md) for deployment, troubleshooting and resource cleanup. Raw screenshots are excluded from Git. Redact credentials, tokens, authorization headers and presigned URLs before sharing.
 
-Bukti provisioning dan konfigurasi lainnya
-didokumentasikan pada evidence/README.md.
-
-Screenshot mentah tidak dilacak oleh Git dan
-tidak diunggah langsung ke repository publik.
-
-Informasi sensitif perlu disensor sebelum screenshot
-disertakan dalam laporan atau dibagikan kepada
-pihak lain.
-
-## 10. Test Result Classification
-
-| Status | Description |
-|---|---|
-| PASS | Hasil aktual sesuai expected result |
-| FAIL | Hasil aktual tidak sesuai expected result |
-| NOT TESTED | Pengujian belum dilaksanakan |
-| BLOCKED | Pengujian terhambat kendala teknis |
-| NOT APPLICABLE | Pengujian tidak relevan pada konfigurasi final |
-
-Status PASS hanya diberikan pada skenario yang
-telah dilaksanakan dan memiliki hasil aktual.
-
-Status 400 dan 404 pada negative testing dapat
-diklasifikasikan sebagai PASS apabila sesuai
-dengan expected result.
-
-## 11. Testing Summary
-
-### 11.1 Automated Local Testing
-
-| Category | Total | Passed | Failed |
-|---|---:|---:|---:|
-| Inventory Unit Testing | 20 | 20 | 0 |
-| AWS Integration Simulation | 15 | 15 | 0 |
-| Total | 35 | 35 | 0 |
-
-Local automated testing success rate: 100%.
-
-### 11.2 AWS Functional Testing
-
-| Category | Total | Passed | Failed |
-|---|---:|---:|---:|
-| Positive Functional Testing | 7 | 7 | 0 |
-| Negative Functional Testing | 2 | 2 | 0 |
-| Total | 9 | 9 | 0 |
-
-AWS functional testing success rate: 100%.
-
-### 11.3 Infrastructure Verification
-
-| Verification | Result |
-|---|---|
-| Final S3 storage | PASS |
-| CloudWatch Logs | PASS |
-| Function URL configuration | PASS |
-| Authenticated HTTP connectivity | PASS |
-| S3 Block Public Access | PASS |
-| S3 default encryption | PASS |
-| IAM execution role | PASS |
-
-Seluruh pemeriksaan infrastruktur yang tercantum
-pada bagian ini telah berhasil dilakukan.
-
-Persentase keberhasilan hanya berlaku untuk
-skenario yang benar-benar dilaksanakan.
-
-## 12. Testing Limitations
-
-Pengujian yang belum dilakukan atau berada di luar
-ruang lingkup prototipe meliputi:
-
-| Test Scenario | Status |
-|---|---|
-| Direct HTTP POST request | NOT TESTED |
-| Direct HTTP PUT request | NOT TESTED |
-| Direct HTTP DELETE request | NOT TESTED |
-| Invalid endpoint pada AWS aktual | NOT TESTED |
-| Unauthorized HTTP request | NOT TESTED |
-| Concurrent write testing | NOT TESTED |
-| Load testing | NOT TESTED |
-| Performance benchmarking | NOT TESTED |
-| Penetration testing | NOT TESTED |
-| Full IAM least-privilege audit | NOT TESTED |
-| Frontend testing | NOT APPLICABLE |
-
-Penanganan endpoint tidak valid dan HTTP method
-yang tidak didukung telah diuji secara lokal.
-
-Keberhasilan pengujian tidak membuktikan bahwa
-sistem telah memenuhi seluruh kebutuhan keamanan,
-skalabilitas, dan reliabilitas lingkungan produksi.
-
-## 13. Acceptance Criteria
-
-| Acceptance Criteria | Result |
-|---|---|
-| Seluruh pengujian otomatis lokal berhasil | PASS |
-| Lambda dapat menjalankan source code aplikasi | PASS |
-| Lambda dapat membaca data dari S3 | PASS |
-| Lambda dapat menulis data ke S3 | PASS |
-| Operasi Create berhasil | PASS |
-| Operasi Read berhasil | PASS |
-| Operasi Update berhasil | PASS |
-| Operasi Delete berhasil | PASS |
-| Persistensi data dapat diverifikasi | PASS |
-| Input jumlah negatif dapat ditangani | PASS |
-| ID barang tidak ditemukan dapat ditangani | PASS |
-| Endpoint HTTPS berhasil dikonfigurasi | PASS |
-| Konektivitas HTTPS terautentikasi berhasil | PASS |
-| CloudWatch Logs tersedia | PASS |
-| Konfigurasi keamanan dasar S3 terverifikasi | PASS |
-| Bukti pengujian tersedia | PASS |
-
-Seluruh acceptance criteria teknis utama prototipe
-LabInventory telah terpenuhi.
-
-## 14. Testing Status and Conclusion
-
-**Overall Status: PASSED**
-
-Ringkasan hasil pengujian:
-
-- Local automated testing: 35/35 PASS.
-- AWS functional testing: 9/9 PASS.
-- Authenticated HTTP connectivity: HTTP 200 OK.
-- Final S3 storage verification: PASS.
-- CloudWatch Logs verification: PASS.
-- Basic storage security verification: PASS.
-- IAM execution role verification: PASS.
-
-Hasil pengujian menunjukkan bahwa LabInventory
-berhasil menjalankan fungsi utama pengelolaan
-inventaris barang laboratorium.
-
-AWS Lambda berhasil terintegrasi dengan Amazon S3
-untuk menjalankan seluruh operasi CRUD.
-
-Lambda Function URL berhasil menyediakan akses
-HTTPS terautentikasi, sedangkan Amazon CloudWatch
-berhasil mencatat informasi eksekusi aplikasi.
-
-Sistem telah memenuhi target fungsional prototipe
-akademik dengan batasan pengujian dan implementasi
-yang telah didokumentasikan.
+End Lab initiated resource termination after test data cleanup. Manual resource deletion was not performed; completion of termination was not verified. No claim is made that the old endpoint remains accessible.

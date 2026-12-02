@@ -265,6 +265,172 @@ class TestInventory(unittest.TestCase):
 
         self.assertEqual(barang["jumlah"], 0)
 
+    # Pengujian tambahan Week 14
+
+    def test_21_stored_barang_missing_id(self):
+        self.storage.save([self.sample_barang])
+
+        with self.assertRaises(StorageError):
+            self.service.get_all_barang()
+
+    def test_22_stored_barang_invalid_id(self):
+        for id_barang in ("", "   ", 123, None, " BRG-001 "):
+            with self.subTest(id_barang=id_barang):
+                data = {
+                    "id_barang": id_barang,
+                    **self.sample_barang,
+                }
+
+                self.storage.save([data])
+
+                with self.assertRaises(StorageError):
+                    self.service.get_all_barang()
+
+    def test_23_stored_barang_duplicate_id(self):
+        barang = {
+            "id_barang": "BRG-001",
+            **self.sample_barang,
+        }
+
+        self.storage.save([
+            barang,
+            barang.copy(),
+        ])
+
+        with self.assertRaisesRegex(
+            StorageError, "Duplikasi ID"
+        ):
+            self.service.get_all_barang()
+
+    def test_24_stored_barang_missing_field(self):
+        for field in REQUIRED_FIELDS:
+            with self.subTest(field=field):
+                barang = {
+                    "id_barang": "BRG-001",
+                    **self.sample_barang,
+                }
+
+                del barang[field]
+
+                self.storage.save([barang])
+
+                with self.assertRaises(StorageError):
+                    self.service.get_all_barang()
+
+    def test_25_stored_barang_negative_quantity(self):
+        barang = {
+            "id_barang": "BRG-001",
+            **self.sample_barang,
+            "jumlah": -10,
+        }
+
+        self.storage.save([barang])
+
+        with self.assertRaises(StorageError):
+            self.service.get_all_barang()
+
+    def test_26_stored_barang_invalid_condition(self):
+        barang = {
+            "id_barang": "BRG-001",
+            **self.sample_barang,
+            "kondisi": "Tidak Diketahui",
+        }
+
+        self.storage.save([barang])
+
+        with self.assertRaises(StorageError):
+            self.service.get_all_barang()
+
+    def test_27_stored_barang_not_object(self):
+        for barang in ("invalid", 123, None, []):
+            with self.subTest(barang=barang):
+                self.storage.save([barang])
+
+                with self.assertRaises(StorageError):
+                    self.service.get_all_barang()
+
+    def test_28_invalid_storage_root(self):
+        self.file_path.write_text(
+            json.dumps({"invalid": "data"}),
+            encoding="utf-8",
+        )
+
+        with self.assertRaises(StorageError):
+            self.service.get_all_barang()
+
+    def test_29_corrupted_storage_blocks_crud(self):
+        barang = {
+            "id_barang": "BRG-001",
+            **self.sample_barang,
+            "jumlah": -5,
+        }
+
+        self.storage.save([barang])
+        original_content = self.file_path.read_bytes()
+
+        operations = {
+            "create": lambda: self.service.create_barang(
+                self.sample_barang
+            ),
+            "read_all": lambda: self.service.get_all_barang(),
+            "read_by_id": lambda: self.service.get_barang_by_id(
+                "BRG-001"
+            ),
+            "update": lambda: self.service.update_barang(
+                "BRG-001", self.sample_barang
+            ),
+            "delete": lambda: self.service.delete_barang(
+                "BRG-001"
+            ),
+        }
+
+        for name, operation in operations.items():
+            with self.subTest(operation=name):
+                with self.assertRaises(StorageError):
+                    operation()
+
+                self.assertEqual(
+                    self.file_path.read_bytes(),
+                    original_content,
+                )
+
+    def test_30_storage_recovery(self):
+        corrupted_barang = {
+            "id_barang": "BRG-001",
+            **self.sample_barang,
+            "jumlah": -5,
+        }
+
+        self.storage.save([corrupted_barang])
+
+        with self.assertRaises(StorageError):
+            self.service.get_all_barang()
+
+        recovered_barang = {
+            "id_barang": "BRG-001",
+            **self.sample_barang,
+        }
+
+        self.storage.save([recovered_barang])
+
+        self.assertEqual(
+            self.service.get_all_barang(),
+            [recovered_barang],
+        )
+
+        barang_baru = self.service.create_barang(
+            self.sample_barang
+        )
+
+        self.assertEqual(
+            len(self.service.get_all_barang()), 2
+        )
+
+        self.assertNotEqual(
+            barang_baru["id_barang"],
+            recovered_barang["id_barang"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
