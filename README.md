@@ -24,6 +24,12 @@ Services (AWS).
 | Kelas | Teknologi Informasi/B |
 | Architecture Track | Track C — Serverless |
 
+## Demo Video
+
+Video demonstrasi LabInventory mencakup penjelasan desain arsitektur dan alasan pemilihan layanan AWS, implementasi aplikasi, pengujian REST API dan operasi CRUD, persistensi data, keamanan, serta skenario kegagalan dan pemulihan sistem.
+
+**[Watch LabInventory Demo Video (Google Drive)](https://drive.google.com/file/d/1W5pzkSzBUHCS5MsN6tMINDA2z8POeqUX/view?usp=sharing)**
+
 ## 1. Project Overview
 
 LabInventory adalah prototipe backend inventaris laboratorium dengan empat operasi CRUD melalui REST API HTTPS. Implementasi menggunakan Track C — Serverless pada AWS Academy Cloud Foundations Sandbox Lingkungan Hidup. Lambda menjalankan logika aplikasi, S3 menyimpan data JSON, dan CloudWatch mencatat aktivitas aplikasi.
